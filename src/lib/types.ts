@@ -26,6 +26,8 @@ export interface Producto {
   stock: number;
   stock_minimo: number;
   activo: boolean;
+  /** Categoría para encontrarlo rápido al abrir una cuenta (Cervezas, Snacks...). */
+  categoria?: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -1,15 +1,36 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, useSyncExternalStore } from "react";
 import { useFormStatus } from "react-dom";
 import { agregarItem } from "../actions";
 import { useToast } from "@/components/toast";
 import { useCuenta } from "./cuenta-provider";
 import { fmtMoney } from "@/lib/format";
 import { tileColor } from "@/lib/tile-colors";
+import { SIN_CATEGORIA, categoriasDe, claveCategoria, limpiarCategoria } from "@/lib/categorias";
 import { Icon } from "@/components/icons";
 
-type ProductoOpcion = { id: string; nombre: string; precio: number; stock: number };
+type ProductoOpcion = {
+  id: string;
+  nombre: string;
+  precio: number;
+  stock: number;
+  categoria?: string | null;
+};
+
+// La última categoría que se usó en este aparato: así el mesero no la vuelve a elegir en cada cuenta.
+const CLAVE_GUARDADA = "stockeo:categoria";
+const TODAS = "__todas";
+
+function leerGuardada(): string {
+  try {
+    return window.localStorage.getItem(CLAVE_GUARDADA) ?? TODAS;
+  } catch {
+    return TODAS;
+  }
+}
+const sinSuscripcion = () => () => {};
+
 
 // Quita tildes para que "papeleria" encuentre "Papelería".
 function normalizar(texto: string) {
@@ -31,15 +52,72 @@ export function ProductGrid({
   productos: ProductoOpcion[];
 }) {
   const [busqueda, setBusqueda] = useState("");
+  const [elegida, setElegida] = useState<string | null>(null);
+  // En el servidor (y al hidratar) no hay localStorage: arranca en "Todas" y luego toma la guardada.
+  const guardada = useSyncExternalStore(sinSuscripcion, leerGuardada, () => TODAS);
+
+  const categorias = useMemo(() => categoriasDe(productos), [productos]);
+  const sinCategoria = useMemo(
+    () => productos.filter((p) => !limpiarCategoria(p.categoria)).length,
+    [productos],
+  );
+  const usaCategorias = categorias.length > 0;
+
+  // La categoría activa: la que tocó ahora, o la última que se usó. Si ya no existe, "Todas".
+  const preferida = elegida ?? guardada;
+  const activa =
+    usaCategorias &&
+    (preferida === SIN_CATEGORIA ? sinCategoria > 0 : categorias.some((c) => c.clave === preferida))
+      ? preferida
+      : TODAS;
+
+  function elegir(clave: string) {
+    setElegida(clave);
+    try {
+      window.localStorage.setItem(CLAVE_GUARDADA, clave);
+    } catch {
+      /* sin almacenamiento: igual funciona, solo no recuerda */
+    }
+  }
 
   const filtrados = useMemo(() => {
     const q = normalizar(busqueda.trim());
-    if (!q) return productos;
-    return productos.filter((p) => normalizar(p.nombre).includes(q));
-  }, [productos, busqueda]);
+    // Buscando por nombre se busca en TODOS los productos, estén en la categoría que estén.
+    if (q) return productos.filter((p) => normalizar(p.nombre).includes(q));
+    if (activa === TODAS) return productos;
+    if (activa === SIN_CATEGORIA) return productos.filter((p) => !limpiarCategoria(p.categoria));
+    return productos.filter((p) => claveCategoria(p.categoria ?? "") === activa);
+  }, [productos, busqueda, activa]);
+
+  const estiloChip = (seleccionada: boolean) =>
+    `shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-colors ${
+      seleccionada
+        ? "border-brand-500 bg-brand-500 text-white"
+        : "border-ink/15 bg-surface text-ink-2 hover:bg-plane"
+    }`;
 
   return (
     <div>
+      {usaCategorias ? (
+        <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1 sm:flex-wrap sm:overflow-visible">
+          <button type="button" onClick={() => elegir(TODAS)} className={estiloChip(activa === TODAS)}>
+            Todas
+          </button>
+          {categorias.map((c) => (
+            <button key={c.clave} type="button" onClick={() => elegir(c.clave)} className={estiloChip(activa === c.clave)}>
+              {c.nombre}
+              <span className="ml-1.5 text-xs opacity-70">{c.cantidad}</span>
+            </button>
+          ))}
+          {sinCategoria > 0 ? (
+            <button type="button" onClick={() => elegir(SIN_CATEGORIA)} className={estiloChip(activa === SIN_CATEGORIA)}>
+              Otros
+              <span className="ml-1.5 text-xs opacity-70">{sinCategoria}</span>
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+
       {productos.length > UMBRAL_BUSCADOR ? (
         <div className="relative mb-3">
           <Icon
@@ -51,7 +129,7 @@ export function ProductGrid({
             type="text"
             value={busqueda}
             onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar producto..."
+            placeholder={usaCategorias ? "Buscar en todas las categorías..." : "Buscar producto..."}
             className="w-full rounded-md border border-line bg-surface py-2 pl-9 pr-3 text-sm text-ink outline-none transition-shadow focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20"
           />
         </div>

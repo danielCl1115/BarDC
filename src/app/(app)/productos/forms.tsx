@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef, useState } from "react";
 import { useFormStatus } from "react-dom";
-import { crearProducto, actualizarProducto, eliminarProducto } from "./actions";
+import { crearProducto, actualizarProducto, eliminarProducto, asignarCategoria } from "./actions";
 import { SubmitButton } from "@/components/submit-button";
 import { Field, inputClass, Modal, buttonVariants } from "@/components/ui";
 import { Icon } from "@/components/icons";
@@ -29,11 +29,23 @@ export function NuevoProducto() {
     <form
       ref={formRef}
       action={formAction}
-      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6 lg:items-end"
+      className="grid gap-3 sm:grid-cols-2 lg:grid-cols-8 lg:items-end"
     >
       <div className="lg:col-span-2">
         <Field label="Nombre">
           <input name="nombre" required className={inputClass} />
+        </Field>
+      </div>
+      <div className="lg:col-span-2">
+        <Field label="Categoría" hint="Opcional: sirve para encontrarlo rápido al abrir una cuenta">
+          <input
+            name="categoria"
+            list="categorias-lista"
+            placeholder="Ej. Cervezas"
+            maxLength={40}
+            autoComplete="off"
+            className={inputClass}
+          />
         </Field>
       </div>
       <Field label="Costo">
@@ -50,12 +62,12 @@ export function NuevoProducto() {
       </Field>
 
       {state?.error ? (
-        <p className="text-sm text-crit sm:col-span-2 lg:col-span-6">
+        <p className="text-sm text-crit sm:col-span-2 lg:col-span-8">
           {state.error}
         </p>
       ) : null}
 
-      <div className="sm:col-span-2 lg:col-span-6">
+      <div className="sm:col-span-2 lg:col-span-8">
         <SubmitButton pendingText="Creando..." icon="plus">
           Crear producto
         </SubmitButton>
@@ -97,6 +109,18 @@ export function EditarProducto({ producto }: { producto: Producto }) {
 
           <Field label="Nombre">
             <input name="nombre" defaultValue={producto.nombre} className={inputClass} />
+          </Field>
+
+          <Field label="Categoría" hint="Déjala vacía si no quieres categoría para este producto">
+            <input
+              name="categoria"
+              list="categorias-lista"
+              defaultValue={producto.categoria ?? ""}
+              placeholder="Ej. Cervezas"
+              maxLength={40}
+              autoComplete="off"
+              className={inputClass}
+            />
           </Field>
 
           <div className="grid grid-cols-2 gap-3">
@@ -223,5 +247,98 @@ export function EliminarProducto({ producto }: { producto: Producto }) {
         </form>
       </Modal>
     </>
+  );
+}
+
+/** Botón de envío con nombre/valor: sirve para tener dos acciones (asignar / quitar) en un mismo formulario. */
+function BotonAccion({
+  accion,
+  children,
+  variante,
+  pendingText,
+}: {
+  accion: string;
+  children: React.ReactNode;
+  variante: "primary" | "secondary";
+  pendingText: string;
+}) {
+  const { pending, data } = useFormStatus();
+  const esteBoton = pending && data?.get("accion") === accion;
+  return (
+    <button
+      type="submit"
+      name="accion"
+      value={accion}
+      disabled={pending}
+      className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:opacity-60 ${buttonVariants[variante]}`}
+    >
+      {esteBoton ? pendingText : children}
+    </button>
+  );
+}
+
+/**
+ * Poner (o quitar) la categoría de varios productos a la vez. Los productos se
+ * marcan con casillas de la tabla, que apuntan a este formulario (form="form-categoria").
+ */
+export function AsignarCategoria() {
+  const [state, formAction] = useActionState<ActionState, FormData>(asignarCategoria, null);
+  const formRef = useRef<HTMLFormElement>(null);
+  const { mostrarToast } = useToast();
+
+  useEffect(() => {
+    if (state?.ok) {
+      formRef.current?.reset(); // limpia también las casillas marcadas
+      mostrarToast("Categoría actualizada");
+    }
+  }, [state, mostrarToast]);
+
+  return (
+    <form
+      id="form-categoria"
+      ref={formRef}
+      action={formAction}
+      className="mb-4 flex flex-wrap items-end gap-3 rounded-lg border border-line bg-plane p-3"
+    >
+      <Field label="Categoría para los productos marcados" className="min-w-56 flex-1">
+        <input
+          name="categoria"
+          list="categorias-lista"
+          placeholder="Ej. Cervezas"
+          maxLength={40}
+          autoComplete="off"
+          className={inputClass}
+        />
+      </Field>
+      <BotonAccion accion="asignar" variante="primary" pendingText="Guardando...">
+        Poner categoría
+      </BotonAccion>
+      <BotonAccion accion="quitar" variante="secondary" pendingText="Quitando...">
+        Quitar categoría
+      </BotonAccion>
+      <p className="w-full text-xs text-ink-3">
+        Marca los productos con la casilla de la izquierda de la lista, escribe o elige la categoría y toca «Poner
+        categoría».
+      </p>
+      {state?.error ? <p className="w-full text-sm text-crit">{state.error}</p> : null}
+    </form>
+  );
+}
+
+/** Casilla de arriba de la lista: marca o desmarca todos los productos que se ven. */
+export function SeleccionarTodos() {
+  return (
+    <input
+      type="checkbox"
+      aria-label="Marcar todos los productos de la lista"
+      className="h-4 w-4 cursor-pointer accent-brand-500"
+      onChange={(e) => {
+        document
+          .querySelectorAll<HTMLInputElement>('input[type="checkbox"][form="form-categoria"][name="ids"]')
+          .forEach((c) => {
+            c.checked = e.target.checked;
+          });
+      }}
+    />
   );
 }
