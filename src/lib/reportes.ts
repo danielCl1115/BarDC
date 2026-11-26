@@ -1,6 +1,6 @@
 import { createClient } from "@/lib/supabase/server";
 import { fmtDiaYMD, fmtMesAnio } from "@/lib/format";
-import { sumarDias, diasEntre, inicioDiaUTC, ymdEnZona } from "@/lib/tz";
+import { sumarDias, diasEntre, inicioDiaUTC, instanteLocalUTC, ymdEnZona } from "@/lib/tz";
 import type { Cuenta, MetodoPago } from "@/lib/types";
 
 export type { Periodo } from "@/lib/periodos";
@@ -40,20 +40,86 @@ export type FilaBucket = {
   mixto: number;
 };
 
-export async function cargarCuentasCerradas(desde: string, hasta: string): Promise<CuentaReporte[]> {
+// ----------------------------------------------------------------------------
+// Rango por horas: "del 26 a las 19:00 al 27 a las 06:00" (un turno de noche)
+// ----------------------------------------------------------------------------
+export const HORA_RE = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const HORA_INICIO_DIA = "00:00";
+export const HORA_FIN_DIA = "23:59";
+
+export type RangoInstantes = {
+  inicio: Date; // desde (incluido)
+  fin: Date; // hasta (excluido); el minuto final elegido SÍ se incluye
+  porHoras: boolean; // false = días completos (como siempre)
+  horaDesde: string;
+  horaHasta: string;
+};
+
+/**
+ * Convierte fechas + horas locales en el rango exacto a consultar. Si las horas
+ * son las de siempre (00:00 a 23:59) o no vienen, son días completos.
+ */
+export function rangoInstantes(
+  desde: string,
+  hasta: string,
+  horaDesde?: string | null,
+  horaHasta?: string | null,
+): RangoInstantes {
+  const hd = horaDesde && HORA_RE.test(horaDesde) ? horaDesde : HORA_INICIO_DIA;
+  const hh = horaHasta && HORA_RE.test(horaHasta) ? horaHasta : HORA_FIN_DIA;
+  const porHoras = hd !== HORA_INICIO_DIA || hh !== HORA_FIN_DIA;
+
+  if (!porHoras) {
+    return {
+      inicio: inicioDiaUTC(desde),
+      fin: inicioDiaUTC(sumarDias(hasta, 1)),
+      porHoras: false,
+      horaDesde: hd,
+      horaHasta: hh,
+    };
+  }
+
+  let inicio = instanteLocalUTC(desde, hd);
+  let fin = new Date(instanteLocalUTC(hasta, hh).getTime() + 60_000);
+  if (fin.getTime() <= inicio.getTime()) {
+    // Si las pusieron al revés, se ordenan (igual que con las fechas)
+    const a = instanteLocalUTC(hasta, hh);
+    const b = new Date(instanteLocalUTC(desde, hd).getTime() + 60_000);
+    inicio = a;
+    fin = b;
+  }
+  return { inicio, fin, porHoras: true, horaDesde: hd, horaHasta: hh };
+}
+
+/** true si el rango llega hasta "ahora" o más allá (incluye lo que sigue sin cerrar). */
+export function rangoIncluyeAhora(rango: { fin: Date }): boolean {
+  return rango.fin.getTime() > Date.now();
+}
+
+export async function cargarCuentasCerradas(
+  desde: string,
+  hasta: string,
+  rango?: { inicio: Date; fin: Date },
+): Promise<CuentaReporte[]> {
+  const inicio = rango?.inicio ?? inicioDiaUTC(desde);
+  const fin = rango?.fin ?? inicioDiaUTC(sumarDias(hasta, 1));
   const supabase = await createClient();
   const { data } = await supabase
     .from("cuentas")
     .select("nombre_cliente, metodo_pago, total, pago_efectivo, pago_transferencia, cerrada_en")
     .eq("estado", "cerrada")
-    .gte("cerrada_en", inicioDiaUTC(desde).toISOString())
-    .lt("cerrada_en", inicioDiaUTC(sumarDias(hasta, 1)).toISOString())
+    .gte("cerrada_en", inicio.toISOString())
+    .lt("cerrada_en", fin.toISOString())
     .order("cerrada_en", { ascending: true })
     .limit(5000);
   return (data ?? []) as CuentaReporte[];
 }
 
-export function agregarReporte(cuentas: CuentaReporte[], bucket: Bucket) {
+/**
+ * Junta las cuentas por forma de pago y por día/mes/año. Con `etiquetaUnica`
+ * todo va en UNA sola fila con ese nombre (reporte por rango de horas).
+ */
+export function agregarReporte(cuentas: CuentaReporte[], bucket: Bucket, etiquetaUnica?: string) {
   const porMetodo: Record<MetodoPago, { cuentas: number; total: number }> = {
     efectivo: { cuentas: 0, total: 0 },
     transferencia: { cuentas: 0, total: 0 },
@@ -72,10 +138,17 @@ export function agregarReporte(cuentas: CuentaReporte[], bucket: Bucket) {
       mixtoDetalle.enTransferencia += Number(c.pago_transferencia ?? 0);
     }
 
-    const clave = claveBucket(c.cerrada_en, bucket);
+    const clave = etiquetaUnica ? "rango" : claveBucket(c.cerrada_en, bucket);
     const fila =
       porBucket.get(clave) ??
-      { clave, etiqueta: etiquetaBucket(clave, bucket), cuentas: 0, efectivo: 0, transferencia: 0, mixto: 0 };
+      {
+        clave,
+        etiqueta: etiquetaUnica ?? etiquetaBucket(clave, bucket),
+        cuentas: 0,
+        efectivo: 0,
+        transferencia: 0,
+        mixto: 0,
+      };
     fila.cuentas += 1;
     fila[c.metodo_pago] += Number(c.total);
     porBucket.set(clave, fila);

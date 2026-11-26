@@ -48,6 +48,15 @@ export function inicioDiaUTC(ymd: string): Date {
   return new Date(aprox.getTime() - offsetMinutos(aprox) * 60000);
 }
 
+/**
+ * El instante UTC exacto de una fecha y hora locales ("HH:MM") en TZ.
+ * Suma minutos reales desde la medianoche local (TZ no tiene horario de verano).
+ */
+export function instanteLocalUTC(ymd: string, hhmm: string): Date {
+  const [h, m] = hhmm.split(":").map(Number);
+  return new Date(inicioDiaUTC(ymd).getTime() + (h * 60 + m) * 60_000);
+}
+
 export function sumarDias(ymd: string, n: number): string {
   const [y, m, d] = ymd.split("-").map(Number);
   const dt = new Date(Date.UTC(y, m - 1, d));

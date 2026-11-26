@@ -3,7 +3,7 @@ import { requireAdmin } from "@/lib/auth";
 import { getBarActual, requireModulo } from "@/lib/modulos";
 import { fmtFecha } from "@/lib/format";
 import { metodoLabel } from "@/lib/metodo-pago";
-import { hoyYMD, diasEntre, sumarDias, inicioDiaUTC } from "@/lib/tz";
+import { hoyYMD, diasEntre, sumarDias } from "@/lib/tz";
 import { cargarCierres, cargarEnCurso, filasPorCierre } from "@/lib/cierres";
 import {
   PERIODOS,
@@ -14,6 +14,8 @@ import {
   bucketAuto,
   cargarCuentasCerradas,
   agregarReporte,
+  rangoInstantes,
+  rangoIncluyeAhora,
 } from "@/lib/reportes";
 
 const MONEY_FMT = '"$"#,##0';
@@ -44,16 +46,25 @@ export async function GET(request: Request) {
     desde = sumarDias(hasta, -(MAX_DIAS_EXPORTAR - 1));
   }
 
+  // Rango por horas (solo "Personalizado"): ej. del 26 a las 19:00 al 27 a las 06:00
+  const rango =
+    periodo === "personalizado"
+      ? rangoInstantes(desde, hasta, sp.get("hdesde"), sp.get("hhasta"))
+      : rangoInstantes(desde, hasta);
+  const rangoTexto = rango.porHoras
+    ? `${fmtFecha(rango.inicio.toISOString())} – ${fmtFecha(new Date(rango.fin.getTime() - 60_000).toISOString())}`
+    : "";
+
   // ---- Agrupado por cierre del día: una hoja, una fila por cierre ----
   const { modulos } = await getBarActual();
   if (modulos.includes("cierres") && sp.get("agrupar") === "cierre") {
     const [lista, enCurso] = await Promise.all([
       cargarCierres({
-        desdeISO: inicioDiaUTC(desde).toISOString(),
-        hastaISO: inicioDiaUTC(sumarDias(hasta, 1)).toISOString(),
+        desdeISO: rango.inicio.toISOString(),
+        hastaISO: rango.fin.toISOString(),
         limite: 400,
       }),
-      hasta >= hoy ? cargarEnCurso() : Promise.resolve(null),
+      rangoIncluyeAhora(rango) ? cargarEnCurso() : Promise.resolve(null),
     ]);
     const filasCierre = filasPorCierre(lista, enCurso);
 
@@ -101,8 +112,11 @@ export async function GET(request: Request) {
     filaSuma.font = { bold: true };
 
     const buf = await libro.xlsx.writeBuffer();
-    const nombre =
-      desde === hasta ? `reporte-cierres-${desde}.xlsx` : `reporte-cierres-${desde}-a-${hasta}.xlsx`;
+    const nombre = rango.porHoras
+      ? `reporte-cierres-${desde}-${rango.horaDesde.replace(":", "")}-a-${hasta}-${rango.horaHasta.replace(":", "")}.xlsx`
+      : desde === hasta
+        ? `reporte-cierres-${desde}.xlsx`
+        : `reporte-cierres-${desde}-a-${hasta}.xlsx`;
     return new Response(buf, {
       headers: {
         "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -117,9 +131,10 @@ export async function GET(request: Request) {
       ? bucketParam
       : bucketAuto(desde, hasta);
 
-  const cuentas = await cargarCuentasCerradas(desde, hasta);
-  const { filas } = agregarReporte(cuentas, bucket);
-  const nombreBucket = bucket === "dia" ? "Día" : bucket === "mes" ? "Mes" : "Año";
+  const cuentas = await cargarCuentasCerradas(desde, hasta, rango);
+  // Con horas específicas todo el rango va junto en una sola fila
+  const { filas } = agregarReporte(cuentas, bucket, rango.porHoras ? rangoTexto : undefined);
+  const nombreBucket = rango.porHoras ? "Rango" : bucket === "dia" ? "Día" : bucket === "mes" ? "Mes" : "Año";
 
   const workbook = new ExcelJS.Workbook();
   workbook.creator = "Inventario y Cuentas";
@@ -128,7 +143,7 @@ export async function GET(request: Request) {
   // ---- Hoja 1: resumen agrupado (igual a la tabla "Detalle por..." de Reportes) ----
   const resumen = workbook.addWorksheet("Resumen");
   resumen.columns = [
-    { header: nombreBucket, key: "etiqueta", width: 20 },
+    { header: nombreBucket, key: "etiqueta", width: rango.porHoras ? 46 : 20 },
     { header: "Cuentas", key: "cuentas", width: 12 },
     { header: "Efectivo", key: "efectivo", width: 16, style: { numFmt: MONEY_FMT } },
     { header: "Transferencia", key: "transferencia", width: 16, style: { numFmt: MONEY_FMT } },
@@ -187,7 +202,11 @@ export async function GET(request: Request) {
   }
 
   const buffer = await workbook.xlsx.writeBuffer();
-  const nombreArchivo = desde === hasta ? `reporte-${desde}.xlsx` : `reporte-${desde}-a-${hasta}.xlsx`;
+  const nombreArchivo = rango.porHoras
+    ? `reporte-${desde}-${rango.horaDesde.replace(":", "")}-a-${hasta}-${rango.horaHasta.replace(":", "")}.xlsx`
+    : desde === hasta
+      ? `reporte-${desde}.xlsx`
+      : `reporte-${desde}-a-${hasta}.xlsx`;
 
   return new Response(buffer, {
     headers: {

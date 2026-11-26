@@ -4,9 +4,9 @@ import { getBarActual, requireModulo } from "@/lib/modulos";
 import { Card, Empty, PageHeader, StatTile, Badge, Field, inputClass, buttonVariants } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { PagoPorDiaChart } from "@/components/charts";
-import { fmtMoney, fmtDiaYMD } from "@/lib/format";
+import { fmtMoney, fmtDiaYMD, fmtFecha } from "@/lib/format";
 import { metodoLabel, metodoTone } from "@/lib/metodo-pago";
-import { hoyYMD, diasEntre, inicioDiaUTC, sumarDias } from "@/lib/tz";
+import { hoyYMD, diasEntre } from "@/lib/tz";
 import {
   PERIODOS,
   MAX_DIAS_EXPORTAR,
@@ -17,6 +17,8 @@ import {
   bucketAuto,
   cargarCuentasCerradas,
   agregarReporte,
+  rangoInstantes,
+  rangoIncluyeAhora,
 } from "@/lib/reportes";
 import {
   type FilaCierre,
@@ -41,12 +43,19 @@ const pill = (activo: boolean) =>
       : "border-ink/15 bg-surface text-ink-2 hover:bg-plane"
   }`;
 
-type AgruparPor = Bucket | "cierre";
+type AgruparPor = Bucket | "cierre" | "rango";
 
 export default async function ReportesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ periodo?: string; desde?: string; hasta?: string; agrupar?: string }>;
+  searchParams: Promise<{
+    periodo?: string;
+    desde?: string;
+    hasta?: string;
+    hdesde?: string;
+    hhasta?: string;
+    agrupar?: string;
+  }>;
 }) {
   await requireAdmin();
   await requireModulo("reportes");
@@ -59,12 +68,16 @@ export default async function ReportesPage({
     : "30d";
   const hoy = hoyYMD();
   const { desde, hasta } = calcularRango(periodo, hoy, sp.desde, sp.hasta);
+  // Rango por horas (solo en "Personalizado"): ej. del 26 a las 19:00 al 27 a las 06:00
+  const rango =
+    periodo === "personalizado" ? rangoInstantes(desde, hasta, sp.hdesde, sp.hhasta) : rangoInstantes(desde, hasta);
+  const porHoras = rango.porHoras;
   const porCierre = conCierres && sp.agrupar === "cierre";
   const bucket: Bucket =
     sp.agrupar === "dia" || sp.agrupar === "mes" || sp.agrupar === "anio"
       ? sp.agrupar
       : bucketAuto(desde, hasta);
-  const agruparActual: AgruparPor = porCierre ? "cierre" : bucket;
+  const agruparActual: AgruparPor = porCierre ? "cierre" : porHoras ? "rango" : bucket;
 
   let porMetodo: Record<MetodoPago, { cuentas: number; total: number }>;
   let filas: FilaBucket[];
@@ -77,11 +90,11 @@ export default async function ReportesPage({
     // Una fila por cierre del día (los que se cerraron dentro del periodo), más lo que sigue sin cerrar
     const [lista, enCurso] = await Promise.all([
       cargarCierres({
-        desdeISO: inicioDiaUTC(desde).toISOString(),
-        hastaISO: inicioDiaUTC(sumarDias(hasta, 1)).toISOString(),
+        desdeISO: rango.inicio.toISOString(),
+        hastaISO: rango.fin.toISOString(),
         limite: 400,
       }),
-      hasta >= hoy ? cargarEnCurso() : Promise.resolve(null),
+      rangoIncluyeAhora(rango) ? cargarEnCurso() : Promise.resolve(null),
     ]);
     filasCierre = filasPorCierre(lista, enCurso);
     const suma = sumarResumenes([...lista, ...(enCurso && enCurso.cuentas > 0 ? [enCurso] : [])]);
@@ -102,8 +115,8 @@ export default async function ReportesPage({
     }));
     hayCuentas = suma.cuentas > 0;
   } else {
-    const cuentas = await cargarCuentasCerradas(desde, hasta);
-    const r = agregarReporte(cuentas, bucket);
+    const cuentas = await cargarCuentasCerradas(desde, hasta, rango);
+    const r = agregarReporte(cuentas, bucket, porHoras ? "Rango" : undefined);
     porMetodo = r.porMetodo;
     filas = r.filas;
     totalPeriodo = r.totalPeriodo;
@@ -113,18 +126,43 @@ export default async function ReportesPage({
 
   const dias = diasEntre(desde, hasta);
   const puedeExportar = dias <= MAX_DIAS_EXPORTAR;
-  const rangoTexto = desde === hasta ? fmtDiaYMD(desde) : `${fmtDiaYMD(desde)} – ${fmtDiaYMD(hasta)}`;
+  const rangoHorasTexto = `${fmtFecha(rango.inicio.toISOString())} – ${fmtFecha(
+    new Date(rango.fin.getTime() - 60_000).toISOString(),
+  )}`;
+  const rangoTexto = porHoras
+    ? rangoHorasTexto
+    : desde === hasta
+      ? fmtDiaYMD(desde)
+      : `${fmtDiaYMD(desde)} – ${fmtDiaYMD(hasta)}`;
+  // Lo que viaja en los enlaces cuando el periodo es personalizado (fechas y, si hay, horas)
+  const paramsPersonalizado: Record<string, string | undefined> =
+    periodo === "personalizado"
+      ? {
+          desde,
+          hasta,
+          hdesde: porHoras ? rango.horaDesde : undefined,
+          hhasta: porHoras ? rango.horaHasta : undefined,
+        }
+      : {};
   const nombreBucket =
     agruparActual === "cierre"
       ? "Cierre"
-      : agruparActual === "dia"
+      : agruparActual === "rango"
+        ? "Rango"
+        : agruparActual === "dia"
         ? "Día"
         : agruparActual === "mes"
           ? "Mes"
           : "Año";
-  const opcionesAgrupar: AgruparPor[] = conCierres ? ["dia", "mes", "anio", "cierre"] : ["dia", "mes", "anio"];
+  const opcionesAgrupar: AgruparPor[] = porHoras
+    ? conCierres
+      ? ["rango", "cierre"]
+      : ["rango"]
+    : conCierres
+      ? ["dia", "mes", "anio", "cierre"]
+      : ["dia", "mes", "anio"];
   const etiquetaAgrupar = (b: AgruparPor) =>
-    b === "dia" ? "Día" : b === "mes" ? "Mes" : b === "anio" ? "Año" : "Cierre";
+    b === "dia" ? "Día" : b === "mes" ? "Mes" : b === "anio" ? "Año" : b === "rango" ? "Rango" : "Cierre";
 
   return (
     <>
@@ -147,11 +185,17 @@ export default async function ReportesPage({
           <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/8 pt-4">
             <input type="hidden" name="periodo" value="personalizado" />
             {porCierre ? <input type="hidden" name="agrupar" value="cierre" /> : null}
-            <Field label="Desde">
+            <Field label="Desde (día)">
               <input type="date" name="desde" defaultValue={desde} className={inputClass} />
             </Field>
-            <Field label="Hasta">
+            <Field label="Hora">
+              <input type="time" name="hdesde" defaultValue={rango.horaDesde} className={inputClass} />
+            </Field>
+            <Field label="Hasta (día)">
               <input type="date" name="hasta" defaultValue={hasta} className={inputClass} />
+            </Field>
+            <Field label="Hora">
+              <input type="time" name="hhasta" defaultValue={rango.horaHasta} className={inputClass} />
             </Field>
             <button
               type="submit"
@@ -159,6 +203,10 @@ export default async function ReportesPage({
             >
               Aplicar
             </button>
+            <p className="w-full text-xs text-ink-3">
+              Para un turno de noche: desde el día 26 a las 19:00 hasta el día 27 a las 06:00. Con 00:00 y 23:59
+              se ven los días completos.
+            </p>
           </form>
         ) : null}
 
@@ -168,7 +216,7 @@ export default async function ReportesPage({
             {opcionesAgrupar.map((b) => (
               <Link
                 key={b}
-                href={`/reportes${qs({ periodo, desde: periodo === "personalizado" ? desde : undefined, hasta: periodo === "personalizado" ? hasta : undefined, agrupar: b })}`}
+                href={`/reportes${qs({ periodo, ...paramsPersonalizado, agrupar: b })}`}
                 className={pill(agruparActual === b)}
               >
                 {etiquetaAgrupar(b)}
@@ -178,7 +226,7 @@ export default async function ReportesPage({
 
           {puedeExportar ? (
             <a
-              href={`/reportes/exportar${qs({ periodo, desde, hasta, agrupar: agruparActual })}`}
+              href={`/reportes/exportar${qs({ periodo, desde, hasta, hdesde: porHoras ? rango.horaDesde : undefined, hhasta: porHoras ? rango.horaHasta : undefined, agrupar: agruparActual })}`}
               className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
             >
               <Icon name="download" size={16} />
@@ -318,7 +366,7 @@ export default async function ReportesPage({
               <tbody>
                 {[...filas].reverse().map((f) => (
                   <tr key={f.clave} className="border-t border-ink/6">
-                    <td className="py-3 pr-4">{f.etiqueta}</td>
+                    <td className="py-3 pr-4">{porHoras ? rangoHorasTexto : f.etiqueta}</td>
                     <td className="py-3 pr-4 text-right">{f.cuentas}</td>
                     <td className="py-3 pr-4 text-right">{fmtMoney(f.efectivo)}</td>
                     <td className="py-3 pr-4 text-right">{fmtMoney(f.transferencia)}</td>
