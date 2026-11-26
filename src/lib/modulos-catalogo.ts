@@ -9,6 +9,7 @@ export const MODULOS_OPCIONALES = [
   { id: "inventario", label: "Inventario" },
   { id: "reportes", label: "Reportes" },
   { id: "ganancias", label: "Ganancias" },
+  { id: "cierres", label: "Cierre de día" },
   { id: "historial", label: "Historial" },
   { id: "usuarios", label: "Usuarios" },
 ] as const;

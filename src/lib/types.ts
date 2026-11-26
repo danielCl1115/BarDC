@@ -42,6 +42,8 @@ export interface Cuenta {
   cerrada_por: string | null;
   abierta_en: string;
   cerrada_en: string | null;
+  /** Cierre del día al que pertenece (solo con el módulo "cierres"). */
+  cierre_id?: string | null;
 }
 
 export interface CuentaItem {

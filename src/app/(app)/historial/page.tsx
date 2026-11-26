@@ -14,6 +14,7 @@ const ACCION_META: Record<string, { etiqueta: string; icon: IconName; tono: keyo
   actualizar_cantidad: { etiqueta: "Actualizó cantidad", icon: "pencil", tono: "brand" },
   cerrar_cuenta: { etiqueta: "Cerró cuenta", icon: "check", tono: "good" },
   reabrir_cuenta: { etiqueta: "Reabrió cuenta", icon: "undo", tono: "warn" },
+  cerrar_dia: { etiqueta: "Cerró el día", icon: "lock", tono: "good" },
   registrar_compra: { etiqueta: "Registró compra", icon: "truck", tono: "brand" },
   ajustar_inventario: { etiqueta: "Ajustó inventario", icon: "layers", tono: "warn" },
 };
@@ -161,6 +162,15 @@ function Detalle({
       return (
         <span>
           <span className="text-ink">{texto(d.cliente)}</span> · anuló el cobro de{" "}
+          <span className="font-semibold text-ink">{fmtMoney(num(d.total))}</span>
+        </span>
+      );
+
+    case "cerrar_dia":
+      return (
+        <span>
+          Cierre <span className="font-medium text-ink">{texto(d.numero)}</span> ·{" "}
+          <span className="text-ink">{num(d.cuentas)}</span> cuenta{num(d.cuentas) === 1 ? "" : "s"} ·{" "}
           <span className="font-semibold text-ink">{fmtMoney(num(d.total))}</span>
         </span>
       );

@@ -78,7 +78,13 @@ export default async function CuentaDetallePage({
           <Receipt cuenta={cuenta} items={items} barNombre={barNombre} />
           {perfil.rol === "admin" ? (
             <div className="mx-auto mt-4 flex w-full max-w-sm justify-end print:hidden">
-              <ReabrirCuenta cuentaId={id} nombreCliente={cuenta.nombre_cliente} />
+              {cuenta.cierre_id ? (
+                <p className="text-right text-xs text-ink-3">
+                  Esta cuenta ya quedó dentro de un cierre del día y no se puede reabrir.
+                </p>
+              ) : (
+                <ReabrirCuenta cuentaId={id} nombreCliente={cuenta.nombre_cliente} />
+              )}
             </div>
           ) : null}
         </>

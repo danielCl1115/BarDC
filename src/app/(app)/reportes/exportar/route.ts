@@ -1,9 +1,10 @@
 import ExcelJS from "exceljs";
 import { requireAdmin } from "@/lib/auth";
-import { requireModulo } from "@/lib/modulos";
+import { getBarActual, requireModulo } from "@/lib/modulos";
 import { fmtFecha } from "@/lib/format";
 import { metodoLabel } from "@/lib/metodo-pago";
-import { hoyYMD, diasEntre, sumarDias } from "@/lib/tz";
+import { hoyYMD, diasEntre, sumarDias, inicioDiaUTC } from "@/lib/tz";
+import { cargarCierres, cargarEnCurso, filasPorCierre } from "@/lib/cierres";
 import {
   PERIODOS,
   MAX_DIAS_EXPORTAR,
@@ -41,6 +42,73 @@ export async function GET(request: Request) {
   // días, sin importar lo que traiga la URL, para no generar archivos gigantes.
   if (diasEntre(desde, hasta) > MAX_DIAS_EXPORTAR) {
     desde = sumarDias(hasta, -(MAX_DIAS_EXPORTAR - 1));
+  }
+
+  // ---- Agrupado por cierre del día: una hoja, una fila por cierre ----
+  const { modulos } = await getBarActual();
+  if (modulos.includes("cierres") && sp.get("agrupar") === "cierre") {
+    const [lista, enCurso] = await Promise.all([
+      cargarCierres({
+        desdeISO: inicioDiaUTC(desde).toISOString(),
+        hastaISO: inicioDiaUTC(sumarDias(hasta, 1)).toISOString(),
+        limite: 400,
+      }),
+      hasta >= hoy ? cargarEnCurso() : Promise.resolve(null),
+    ]);
+    const filasCierre = filasPorCierre(lista, enCurso);
+
+    const libro = new ExcelJS.Workbook();
+    libro.creator = "Inventario y Cuentas";
+    libro.created = new Date();
+    const hoja = libro.addWorksheet("Cierres");
+    hoja.columns = [
+      { header: "Cierre", key: "cierre", width: 14 },
+      { header: "Periodo", key: "rango", width: 44 },
+      { header: "Cuentas", key: "cuentas", width: 12 },
+      { header: "Efectivo", key: "efectivo", width: 16, style: { numFmt: MONEY_FMT } },
+      { header: "Transferencia", key: "transferencia", width: 16, style: { numFmt: MONEY_FMT } },
+      { header: "Mixto", key: "mixto", width: 16, style: { numFmt: MONEY_FMT } },
+      { header: "Total", key: "total", width: 18, style: { numFmt: MONEY_FMT } },
+      { header: "Efectivo recibido", key: "efectivoRecibido", width: 18, style: { numFmt: MONEY_FMT } },
+      { header: "Transferencias recibidas", key: "transferenciaRecibida", width: 22, style: { numFmt: MONEY_FMT } },
+    ];
+    estilizarEncabezado(hoja.getRow(1));
+    for (const f of [...filasCierre].reverse()) {
+      hoja.addRow({
+        cierre: f.etiqueta,
+        rango: f.rango,
+        cuentas: f.cuentas,
+        efectivo: f.efectivo,
+        transferencia: f.transferencia,
+        mixto: f.mixto,
+        total: f.total,
+        efectivoRecibido: f.efectivoRecibido,
+        transferenciaRecibida: f.transferenciaRecibida,
+      });
+    }
+    const suma = (k: "cuentas" | "efectivo" | "transferencia" | "mixto" | "total" | "efectivoRecibido" | "transferenciaRecibida") =>
+      filasCierre.reduce((s, f) => s + f[k], 0);
+    const filaSuma = hoja.addRow({
+      cierre: "Total",
+      cuentas: suma("cuentas"),
+      efectivo: suma("efectivo"),
+      transferencia: suma("transferencia"),
+      mixto: suma("mixto"),
+      total: suma("total"),
+      efectivoRecibido: suma("efectivoRecibido"),
+      transferenciaRecibida: suma("transferenciaRecibida"),
+    });
+    filaSuma.font = { bold: true };
+
+    const buf = await libro.xlsx.writeBuffer();
+    const nombre =
+      desde === hasta ? `reporte-cierres-${desde}.xlsx` : `reporte-cierres-${desde}-a-${hasta}.xlsx`;
+    return new Response(buf, {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${nombre}"`,
+      },
+    });
   }
 
   const bucketParam = sp.get("agrupar");
@@ -95,16 +163,26 @@ export async function GET(request: Request) {
     { header: "Fecha", key: "fecha", width: 22 },
     { header: "Cliente", key: "cliente", width: 26 },
     { header: "Método", key: "metodo", width: 16 },
+    { header: "Efectivo", key: "efectivo", width: 16, style: { numFmt: MONEY_FMT } },
+    { header: "Transferencia", key: "transferencia", width: 16, style: { numFmt: MONEY_FMT } },
     { header: "Total", key: "total", width: 16, style: { numFmt: MONEY_FMT } },
   ];
   estilizarEncabezado(detalle.getRow(1));
 
   for (const c of [...cuentas].reverse()) {
+    const total = Number(c.total);
+    // En un pago mixto se separa cuánto fue en efectivo y cuánto por transferencia
+    const efectivo =
+      c.metodo_pago === "efectivo" ? total : c.metodo_pago === "mixto" ? Number(c.pago_efectivo ?? 0) : 0;
+    const transferencia =
+      c.metodo_pago === "transferencia" ? total : c.metodo_pago === "mixto" ? Number(c.pago_transferencia ?? 0) : 0;
     detalle.addRow({
       fecha: fmtFecha(c.cerrada_en),
       cliente: c.nombre_cliente,
       metodo: metodoLabel(c.metodo_pago),
-      total: Number(c.total),
+      efectivo,
+      transferencia,
+      total,
     });
   }
 

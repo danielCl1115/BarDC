@@ -1,5 +1,7 @@
 import Link from "next/link";
 import { requirePerfil } from "@/lib/auth";
+import { getBarActual } from "@/lib/modulos";
+import { cargarEnCurso, ultimoNumeroCierre } from "@/lib/cierres";
 import { createClient } from "@/lib/supabase/server";
 import { Button, Card, Empty, PageHeader, StatTile, Badge } from "@/components/ui";
 import { VentasTrendChart, StockChart } from "@/components/charts";
@@ -52,15 +54,23 @@ export default async function DashboardPage() {
   }
 
   // ---- Vista de administrador ----
-  const [{ data: reporteData }, { data: inventarioData }] = await Promise.all([
+  const { modulos } = await getBarActual();
+  const conCierres = modulos.includes("cierres");
+
+  const [{ data: reporteData }, { data: inventarioData }, ultimoCierre] = await Promise.all([
     supabase.from("v_reporte_diario").select("*").limit(14),
     supabase.from("v_inventario").select("*").eq("activo", true),
+    conCierres ? ultimoNumeroCierre() : Promise.resolve(0),
   ]);
   const reporte = (reporteData ?? []) as ReporteDia[];
   const inventario = (inventarioData ?? []) as InventarioFila[];
 
   const hoy = hoyYMD();
   const ventasHoy = reporte.find((r) => r.dia === hoy);
+  // Con cierres, "lo de hoy" es lo cobrado desde el último cierre (un turno de
+  // noche no se parte en dos a medianoche). Sin ningún cierre aún, se sigue
+  // mostrando el día calendario para no sumar todo el historial.
+  const enCurso = conCierres && ultimoCierre > 0 ? await cargarEnCurso() : null;
   const enAlerta = inventario.filter((f) => f.alerta);
 
   // El gráfico de tendencia se lee de izquierda (más viejo) a derecha (hoy)
@@ -82,11 +92,20 @@ export default async function DashboardPage() {
       </PageHeader>
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile
-          label="Ventas de hoy"
-          value={fmtMoney(ventasHoy?.total ?? 0)}
-          tone="brand"
-        />
+        {enCurso ? (
+          <StatTile
+            label="Ventas desde el último cierre"
+            value={fmtMoney(enCurso.total)}
+            tone="brand"
+            hint={`${enCurso.cuentas} cuenta${enCurso.cuentas === 1 ? "" : "s"} cobrada${enCurso.cuentas === 1 ? "" : "s"} sin cerrar`}
+          />
+        ) : (
+          <StatTile
+            label="Ventas de hoy"
+            value={fmtMoney(ventasHoy?.total ?? 0)}
+            tone="brand"
+          />
+        )}
         <StatTile
           label="Cuentas abiertas"
           value={abiertas.length}

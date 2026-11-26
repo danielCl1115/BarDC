@@ -26,7 +26,10 @@ export function etiquetaBucket(clave: string, bucket: Bucket): string {
   return clave;
 }
 
-export type CuentaReporte = Pick<Cuenta, "nombre_cliente" | "metodo_pago" | "total" | "cerrada_en">;
+export type CuentaReporte = Pick<
+  Cuenta,
+  "nombre_cliente" | "metodo_pago" | "total" | "pago_efectivo" | "pago_transferencia" | "cerrada_en"
+>;
 
 export type FilaBucket = {
   clave: string;
@@ -41,7 +44,7 @@ export async function cargarCuentasCerradas(desde: string, hasta: string): Promi
   const supabase = await createClient();
   const { data } = await supabase
     .from("cuentas")
-    .select("nombre_cliente, metodo_pago, total, cerrada_en")
+    .select("nombre_cliente, metodo_pago, total, pago_efectivo, pago_transferencia, cerrada_en")
     .eq("estado", "cerrada")
     .gte("cerrada_en", inicioDiaUTC(desde).toISOString())
     .lt("cerrada_en", inicioDiaUTC(sumarDias(hasta, 1)).toISOString())
@@ -57,11 +60,17 @@ export function agregarReporte(cuentas: CuentaReporte[], bucket: Bucket) {
     mixto: { cuentas: 0, total: 0 },
   };
   const porBucket = new Map<string, FilaBucket>();
+  // De los pagos mixtos: cuánto fue en efectivo y cuánto por transferencia
+  const mixtoDetalle = { enEfectivo: 0, enTransferencia: 0 };
 
   for (const c of cuentas) {
     if (!c.metodo_pago || !c.cerrada_en) continue;
     porMetodo[c.metodo_pago].cuentas += 1;
     porMetodo[c.metodo_pago].total += Number(c.total);
+    if (c.metodo_pago === "mixto") {
+      mixtoDetalle.enEfectivo += Number(c.pago_efectivo ?? 0);
+      mixtoDetalle.enTransferencia += Number(c.pago_transferencia ?? 0);
+    }
 
     const clave = claveBucket(c.cerrada_en, bucket);
     const fila =
@@ -74,5 +83,5 @@ export function agregarReporte(cuentas: CuentaReporte[], bucket: Bucket) {
 
   const filas = [...porBucket.values()].sort((a, b) => a.clave.localeCompare(b.clave));
   const totalPeriodo = porMetodo.efectivo.total + porMetodo.transferencia.total + porMetodo.mixto.total;
-  return { porMetodo, filas, totalPeriodo };
+  return { porMetodo, filas, totalPeriodo, mixtoDetalle };
 }
