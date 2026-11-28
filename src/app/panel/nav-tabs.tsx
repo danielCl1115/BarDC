@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/panel", label: "Negocios" },
+  { href: "/panel", label: "Tablero" },
   { href: "/panel/usuarios", label: "Usuarios" },
   { href: "/panel/productos", label: "Qué se vende" },
   { href: "/panel/modulos", label: "Módulos" },
@@ -19,7 +19,7 @@ export function PanelNavTabs() {
       className="relative mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
     >
       {TABS.map((t) => {
-        const active = pathname === t.href;
+        const active = pathname === t.href || (t.href === "/panel" && pathname.startsWith("/panel/negocio"));
         return (
           <Link
             key={t.href}

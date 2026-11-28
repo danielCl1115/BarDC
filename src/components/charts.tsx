@@ -524,3 +524,160 @@ function fmtPesosCorto(n: number): string {
   if (a >= 1_000) return `${signo}${pct.format(Math.round((a / 1000) * 10) / 10)}K`;
   return `${signo}${Math.round(a)}`;
 }
+
+// ---------------------------------------------------------------------------
+// Panel del dueño: comparar negocios
+// ---------------------------------------------------------------------------
+export type SerieNegocio = { key: string; nombre: string; color: string };
+
+/** Ventas por día (o mes), apiladas por negocio: de quién es cada barra. */
+export function VentasPorNegocioChart({
+  data,
+  series,
+}: {
+  data: Record<string, number | string>[];
+  series: SerieNegocio[];
+}) {
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
+        <XAxis
+          dataKey="etiqueta"
+          tick={axisTick}
+          axisLine={{ stroke: MUTED }}
+          tickLine={false}
+          interval="preserveStartEnd"
+          minTickGap={14}
+        />
+        <YAxis tick={axisTick} axisLine={false} tickLine={false} width={48} tickFormatter={(v) => fmtPesosCorto(v)} />
+        <Tooltip
+          contentStyle={tooltipBox}
+          cursor={{ fill: "#0b1220", fillOpacity: 0.04 }}
+          formatter={(v, nombre) => [fmtMoney(Number(v)), String(nombre)]}
+        />
+        {series.length > 1 ? (
+          <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, color: INK2, paddingTop: 8 }} />
+        ) : null}
+        {series.map((s, i) => (
+          <Bar
+            key={s.key}
+            dataKey={s.key}
+            name={s.nombre}
+            stackId="v"
+            fill={s.color}
+            maxBarSize={36}
+            radius={i === series.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]}
+            isAnimationActive={false}
+          />
+        ))}
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Para cada negocio: cuánto vendió y cuánto de eso fue ganancia, lado a lado. */
+export function CompararNegociosChart({
+  data,
+}: {
+  data: { nombre: string; ventas: number; ganancia: number }[];
+}) {
+  const corto = (s: string) => (s.length > 14 ? `${s.slice(0, 13)}…` : s);
+  return (
+    <ResponsiveContainer width="100%" height={280}>
+      <BarChart data={data} margin={{ top: 22, right: 8, left: 0, bottom: 0 }} barGap={4}>
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
+        <XAxis dataKey="nombre" tick={axisTick} axisLine={{ stroke: MUTED }} tickLine={false} tickFormatter={corto} />
+        <YAxis tick={axisTick} axisLine={false} tickLine={false} width={48} tickFormatter={(v) => fmtPesosCorto(v)} />
+        <Tooltip
+          contentStyle={tooltipBox}
+          cursor={{ fill: "#0b1220", fillOpacity: 0.04 }}
+          formatter={(v, nombre) => [fmtMoney(Number(v)), String(nombre)]}
+        />
+        <Legend iconType="circle" iconSize={8} wrapperStyle={{ fontSize: 12, color: INK2, paddingTop: 8 }} />
+        <Bar dataKey="ventas" name="Ventas" fill={BRAND} radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+          <LabelList
+            dataKey="ventas"
+            position="top"
+            formatter={(v) => (Number(v) > 0 ? fmtPesosCorto(Number(v)) : "")}
+            style={{ fill: INK2, fontSize: 11, fontWeight: 600 }}
+          />
+        </Bar>
+        <Bar dataKey="ganancia" name="Ganancia" fill={GANANCIA} radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+          <LabelList
+            dataKey="ganancia"
+            position="top"
+            formatter={(v) => (Number(v) > 0 ? fmtPesosCorto(Number(v)) : "")}
+            style={{ fill: INK2, fontSize: 11, fontWeight: 600 }}
+          />
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** A qué horas se vende: la hora más fuerte va resaltada y el resto en cian suave. */
+export function HorasPicoChart({
+  data,
+}: {
+  data: { hora: number; etiqueta: string; cuentas: number; total: number }[];
+}) {
+  const max = Math.max(...data.map((d) => d.total), 0);
+  return (
+    <ResponsiveContainer width="100%" height={220}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
+        <XAxis
+          dataKey="hora"
+          tick={axisTick}
+          axisLine={{ stroke: MUTED }}
+          tickLine={false}
+          interval={1}
+          tickFormatter={(h) => `${h}h`}
+        />
+        <YAxis tick={axisTick} axisLine={false} tickLine={false} width={48} tickFormatter={(v) => fmtPesosCorto(v)} />
+        <Tooltip
+          contentStyle={tooltipBox}
+          cursor={{ fill: "#0b1220", fillOpacity: 0.04 }}
+          labelFormatter={(h) => `${data.find((d) => d.hora === Number(h))?.etiqueta ?? h}`}
+          formatter={(v, _n, item) => [
+            `${fmtMoney(Number(v))} · ${(item?.payload as { cuentas: number })?.cuentas ?? 0} cuentas`,
+            "Ventas",
+          ]}
+        />
+        <Bar dataKey="total" name="Ventas" radius={[4, 4, 0, 0]} maxBarSize={22} isAnimationActive={false}>
+          {data.map((d) => (
+            <Cell key={d.hora} fill={max > 0 && d.total === max ? BRAND : "#9bd5e3"} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
+
+/** Ventas por día de la semana (lunes a domingo): qué días se llena el negocio. */
+export function SemanaChart({ data }: { data: { dia: string; total: number; cuentas: number }[] }) {
+  const max = Math.max(...data.map((d) => d.total), 0);
+  return (
+    <ResponsiveContainer width="100%" height={220}>
+      <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
+        <XAxis dataKey="dia" tick={axisTick} axisLine={{ stroke: MUTED }} tickLine={false} />
+        <YAxis tick={axisTick} axisLine={false} tickLine={false} width={48} tickFormatter={(v) => fmtPesosCorto(v)} />
+        <Tooltip
+          contentStyle={tooltipBox}
+          cursor={{ fill: "#0b1220", fillOpacity: 0.04 }}
+          formatter={(v, _n, item) => [
+            `${fmtMoney(Number(v))} · ${(item?.payload as { cuentas: number })?.cuentas ?? 0} cuentas`,
+            "Ventas",
+          ]}
+        />
+        <Bar dataKey="total" name="Ventas" radius={[6, 6, 0, 0]} maxBarSize={44} isAnimationActive={false}>
+          {data.map((d) => (
+            <Cell key={d.dia} fill={max > 0 && d.total === max ? ACCENT2 : "#c4b5fd"} />
+          ))}
+        </Bar>
+      </BarChart>
+    </ResponsiveContainer>
+  );
+}
