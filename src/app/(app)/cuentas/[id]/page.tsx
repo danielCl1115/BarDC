@@ -1,11 +1,11 @@
 import { notFound } from "next/navigation";
 import { getBarActual } from "@/lib/modulos";
 import { createClient } from "@/lib/supabase/server";
-import { Button, Card, Empty, PageHeader } from "@/components/ui";
-import { fmtFecha } from "@/lib/format";
+import { Button, Empty, PageHeader } from "@/components/ui";
+import { fmtFecha, fmtHace } from "@/lib/format";
 import { ProductGrid } from "./product-grid";
 import { CuentaProvider } from "./cuenta-provider";
-import { Ticket } from "./ticket";
+import { PosLayout } from "./pos-layout";
 import { Receipt } from "./receipt";
 import { ReabrirCuenta } from "./reabrir-cuenta";
 import type { Cuenta, CuentaItem, Producto } from "@/lib/types";
@@ -26,7 +26,7 @@ export default async function CuentaDetallePage({
       getBarActual(),
       supabase.from("cuentas").select("*").eq("id", id).maybeSingle(),
       supabase.from("cuenta_items").select("*").eq("cuenta_id", id).order("created_at"),
-      supabase.from("productos").select("id, nombre, precio, stock, categoria").eq("activo", true).order("nombre"),
+      supabase.from("productos").select("id, nombre, precio, stock, stock_minimo, categoria").eq("activo", true).order("nombre"),
     ]);
 
   // Red de seguridad: si la columna de categorías aún no existiera, la venta sigue funcionando sin ellas.
@@ -34,7 +34,7 @@ export default async function CuentaDetallePage({
     ? (
         await supabase
           .from("productos")
-          .select("id, nombre, precio, stock")
+          .select("id, nombre, precio, stock, stock_minimo")
           .eq("activo", true)
           .order("nombre")
       ).data
@@ -47,7 +47,7 @@ export default async function CuentaDetallePage({
   const items = (itemsData ?? []) as CuentaItem[];
   const productos = (abierta ? (productosData ?? []) : []) as Pick<
     Producto,
-    "id" | "nombre" | "precio" | "stock" | "categoria"
+    "id" | "nombre" | "precio" | "stock" | "stock_minimo" | "categoria"
   >[];
 
   return (
@@ -57,7 +57,7 @@ export default async function CuentaDetallePage({
           title={cuenta.nombre_cliente}
           description={
             abierta
-              ? `Abierta ${fmtFecha(cuenta.abierta_en)}`
+              ? `Abierta ${fmtHace(cuenta.abierta_en)} · ${fmtFecha(cuenta.abierta_en)}`
               : `Cerrada ${fmtFecha(cuenta.cerrada_en)}`
           }
         >
@@ -69,20 +69,17 @@ export default async function CuentaDetallePage({
 
       {abierta ? (
         <CuentaProvider items={items}>
-          <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
-            <div className="order-2 min-w-0 flex-1 lg:order-1">
-              <Card title="Toca un producto para agregarlo">
-                {productos.length === 0 ? (
-                  <Empty>No hay productos activos. Créalos en Productos.</Empty>
-                ) : (
-                  <ProductGrid cuentaId={id} productos={productos} />
-                )}
-              </Card>
-            </div>
-            <div className="order-1 lg:order-2 lg:w-[360px] lg:shrink-0">
-              <Ticket cuentaId={id} nombreCliente={cuenta.nombre_cliente} />
-            </div>
-          </div>
+          <PosLayout
+            catalogo={
+              productos.length === 0 ? (
+                <Empty icon="box">No hay productos activos. Créalos en Productos.</Empty>
+              ) : (
+                <ProductGrid cuentaId={id} productos={productos} />
+              )
+            }
+            cuentaId={id}
+            nombreCliente={cuenta.nombre_cliente}
+          />
         </CuentaProvider>
       ) : (
         <>

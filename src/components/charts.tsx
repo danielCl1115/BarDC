@@ -20,22 +20,23 @@ import { fmtMoney, fmtSoloFecha } from "@/lib/format";
 // Paleta validada (dataviz skill): secuencial = 1 hue cian; 2ª serie = violeta;
 // estado reservado a alertas, nunca reusado como serie.
 const BRAND = "#0891b2";
-const ACCENT2 = "#9333ea";
+const ACCENT2 = "#7c3aed";
 const ACCENT3 = "#0d9488"; // 3ª serie categórica (paleta validada, slot "aqua")
 const CRIT = "#be123c";
 const WARN = "#b45309";
-const MUTED = "#c9d0de";
-const GRID = "#e4e8f1";
-const INK2 = "#4b5568";
-const INK3 = "#848da0";
+const MUTED = "#d3d9e6";
+const GRID = "#e8ecf3";
+const INK2 = "#475569";
+const INK3 = "#6b7689";
 
 const tooltipBox = {
   background: "#ffffff",
-  border: "1px solid #e4e8f1",
-  borderRadius: 8,
-  fontSize: 12,
+  border: "1px solid #e3e8f0",
+  borderRadius: 12,
+  fontSize: 12.5,
   color: "#0b1220",
-  boxShadow: "0 4px 12px rgba(11,17,32,0.08)",
+  padding: "8px 12px",
+  boxShadow: "0 4px 12px rgba(11,18,32,0.08), 0 16px 36px -12px rgba(11,18,32,0.22)",
 };
 
 const axisTick = { fill: INK3, fontSize: 11 };
@@ -57,7 +58,13 @@ export function VentasTrendChart({
   return (
     <ResponsiveContainer width="100%" height={220}>
       <BarChart data={data} margin={{ top: conEtiqueta ? 20 : 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke={GRID} />
+        <defs>
+          <linearGradient id="gradVentas" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#22d3ee" />
+            <stop offset="100%" stopColor="#0e7490" />
+          </linearGradient>
+        </defs>
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis
           dataKey="dia"
           tickFormatter={(d) => fmtSoloFecha(d)}
@@ -81,8 +88,8 @@ export function VentasTrendChart({
         <Bar
           dataKey="total"
           name="Ventas"
-          fill={BRAND}
-          radius={[4, 4, 0, 0]}
+          fill="url(#gradVentas)"
+          radius={[8, 8, 0, 0]}
           maxBarSize={44}
           isAnimationActive={false}
         >
@@ -116,7 +123,7 @@ export function PagoPorDiaChart({
   return (
     <ResponsiveContainer width="100%" height={240}>
       <BarChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} barGap={2}>
-        <CartesianGrid vertical={false} stroke={GRID} />
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis
           dataKey="etiqueta"
           tick={axisTick}
@@ -163,7 +170,7 @@ export function PagoPorDiaChart({
           name="Mixto"
           stackId="pago"
           fill={ACCENT3}
-          radius={[4, 4, 0, 0]}
+          radius={[8, 8, 0, 0]}
           maxBarSize={28}
           isAnimationActive={false}
         />
@@ -190,7 +197,7 @@ export function StockChart({
         margin={{ top: 4, right: 24, left: 8, bottom: 0 }}
         barGap={4}
       >
-        <CartesianGrid horizontal={false} stroke={GRID} />
+        <CartesianGrid horizontal={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis type="number" tick={axisTick} axisLine={false} tickLine={false} />
         <YAxis
           type="category"
@@ -210,7 +217,7 @@ export function StockChart({
           dataKey="stock_minimo"
           name="Mínimo"
           fill={MUTED}
-          radius={[0, 3, 3, 0]}
+          radius={[0, 8, 8, 0]}
           maxBarSize={14}
           isAnimationActive={false}
         />
@@ -218,7 +225,7 @@ export function StockChart({
           dataKey="stock"
           name="Stock"
           fill={BRAND}
-          radius={[0, 3, 3, 0]}
+          radius={[0, 8, 8, 0]}
           maxBarSize={14}
           isAnimationActive={false}
         >
@@ -251,7 +258,7 @@ export function TopProductosChart({
         layout="vertical"
         margin={{ top: 4, right: 24, left: 8, bottom: 0 }}
       >
-        <CartesianGrid horizontal={false} stroke={GRID} />
+        <CartesianGrid horizontal={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis type="number" tick={axisTick} axisLine={false} tickLine={false} />
         <YAxis
           type="category"
@@ -270,7 +277,7 @@ export function TopProductosChart({
           dataKey="cantidad"
           name="Cantidad vendida"
           fill={BRAND}
-          radius={[0, 3, 3, 0]}
+          radius={[0, 8, 8, 0]}
           maxBarSize={16}
           isAnimationActive={false}
         />
@@ -347,7 +354,7 @@ export function GananciaTendenciaChart({ data }: { data: PuntoGanancia[] }) {
   return (
     <ResponsiveContainer width="100%" height={300}>
       <BarChart data={filas} margin={{ top: conEtiqueta ? 22 : 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke={GRID} />
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis
           dataKey="etiqueta"
           tick={axisTick}
@@ -397,7 +404,7 @@ export function GananciaTendenciaChart({ data }: { data: PuntoGanancia[] }) {
             name="Pérdida"
             stackId="v"
             fill={CRIT}
-            radius={[4, 4, 0, 0]}
+            radius={[8, 8, 0, 0]}
             maxBarSize={44}
             isAnimationActive={false}
           />
@@ -419,7 +426,7 @@ export function MargenChart({
   return (
     <ResponsiveContainer width="100%" height={200}>
       <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
-        <CartesianGrid vertical={false} stroke={GRID} />
+        <CartesianGrid vertical={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis
           dataKey="etiqueta"
           tick={axisTick}
@@ -470,7 +477,7 @@ export function GananciaProductosChart({
   return (
     <ResponsiveContainer width="100%" height={alto}>
       <BarChart data={data} layout="vertical" margin={{ top: 4, right: 56, left: 8, bottom: 0 }}>
-        <CartesianGrid horizontal={false} stroke={GRID} />
+        <CartesianGrid horizontal={false} stroke={GRID} strokeDasharray="3 4" />
         <XAxis type="number" tick={axisTick} axisLine={false} tickLine={false} tickFormatter={(v) => fmtPesosCorto(v)} />
         <YAxis
           type="category"
@@ -486,7 +493,7 @@ export function GananciaProductosChart({
           cursor={{ fill: "#0b1220", fillOpacity: 0.03 }}
           formatter={(v) => [fmtMoney(Number(v)), "Ganancia"]}
         />
-        <Bar dataKey="ganancia" name="Ganancia" radius={[0, 3, 3, 0]} maxBarSize={18} isAnimationActive={false}>
+        <Bar dataKey="ganancia" name="Ganancia" radius={[0, 8, 8, 0]} maxBarSize={18} isAnimationActive={false}>
           {data.map((d, i) => (
             <Cell key={i} fill={d.ganancia < 0 ? CRIT : GANANCIA} />
           ))}

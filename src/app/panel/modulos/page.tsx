@@ -23,7 +23,7 @@ export default async function PanelModulosPage() {
   if (!isAdminClientConfigured) {
     return (
       <>
-        <PageHeader title="Módulos" description="Qué tiene contratado cada bar" />
+        <PageHeader title="Módulos" description="Qué tiene contratado cada negocio" />
         <Empty>Falta SUPABASE_SERVICE_ROLE_KEY.</Empty>
       </>
     );
@@ -40,25 +40,25 @@ export default async function PanelModulosPage() {
     <>
       <PageHeader
         title="Módulos"
-        description="Inicio y Cuentas siempre están incluidos. Prende o apaga el resto por bar para armar planes distintos."
+        description="Inicio y Cuentas siempre están incluidos. Prende o apaga el resto por negocio para armar planes distintos."
       />
 
       {bares.length === 0 ? (
-        <Empty>Todavía no hay bares.</Empty>
+        <Empty icon="store">Todavía no hay negocios.</Empty>
       ) : (
-        <Card title="Qué tiene contratado cada bar">
+        <Card title="Qué tiene contratado cada negocio">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-3">
-                  <th className="pb-3 pr-4">Bar</th>
+                <tr className="border-b border-line text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="sticky left-0 bg-surface pb-3 pr-4 font-semibold">Negocio</th>
                   {MODULOS_BASE.map((m) => (
-                    <th key={m.id} className="pb-3 pr-4 text-center font-medium">
+                    <th key={m.id} className="pb-3 pr-4 text-center font-semibold">
                       {m.label}
                     </th>
                   ))}
                   {MODULOS_OPCIONALES.map((m) => (
-                    <th key={m.id} className="pb-3 pr-4 text-center font-medium">
+                    <th key={m.id} className="pb-3 pr-4 text-center font-semibold">
                       {m.label}
                     </th>
                   ))}
@@ -68,8 +68,8 @@ export default async function PanelModulosPage() {
                 {bares.map((bar) => {
                   const modulos = bar.modulos ?? TODOS_LOS_MODULOS;
                   return (
-                    <tr key={bar.id} className="border-b border-line last:border-0">
-                      <td className="py-3 pr-4 font-medium text-ink">{bar.nombre}</td>
+                    <tr key={bar.id} className="border-b border-line/70 last:border-0">
+                      <td className="sticky left-0 bg-surface py-3.5 pr-4 font-semibold text-ink">{bar.nombre}</td>
                       {MODULOS_BASE.map((m) => (
                         <td key={m.id} className="py-3 pr-4 text-center">
                           <span

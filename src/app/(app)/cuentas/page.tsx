@@ -2,6 +2,8 @@ import Link from "next/link";
 import { requirePerfil } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Card, Empty, PageHeader, Badge } from "@/components/ui";
+import { CuentaCard } from "@/components/cuenta-card";
+import { Icon } from "@/components/icons";
 import { fmtMoney, fmtFecha } from "@/lib/format";
 import { metodoLabel, metodoTone } from "@/lib/metodo-pago";
 import { NuevaCuenta } from "./nueva-cuenta";
@@ -27,90 +29,68 @@ export default async function CuentasPage() {
 
   const abiertas = (abiertasData ?? []) as Cuenta[];
   const cerradas = (cerradasData ?? []) as Cuenta[];
+  const totalAbierto = abiertas.reduce((s, c) => s + Number(c.total), 0);
 
   return (
     <>
       <PageHeader title="Cuentas" description="Abre una cuenta, agrega productos y cóbrala" />
 
-      <Card title="Nueva cuenta">
+      <Card>
         <NuevaCuenta />
       </Card>
 
-      <Card
-        title="Abiertas"
-        action={
-          <Badge tone={abiertas.length > 0 ? "brand" : "neutral"}>
-            {abiertas.length}
-          </Badge>
-        }
-      >
+      <section>
+        <div className="mb-3 flex items-end justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-display text-[17px] font-semibold tracking-tight text-ink">Abiertas</h2>
+            <Badge tone={abiertas.length > 0 ? "brand" : "neutral"}>{abiertas.length}</Badge>
+          </div>
+          {abiertas.length > 0 ? (
+            <span className="text-[13px] text-ink-3">
+              Por cobrar: <span className="num font-semibold text-ink">{fmtMoney(totalAbierto)}</span>
+            </span>
+          ) : null}
+        </div>
         {abiertas.length === 0 ? (
-          <Empty>No hay cuentas abiertas.</Empty>
+          <Empty icon="receipt">No hay cuentas abiertas. Escribe un nombre arriba para abrir la primera.</Empty>
         ) : (
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {abiertas.map((c) => (
-              <Link
-                key={c.id}
-                href={`/cuentas/${c.id}`}
-                className="rounded-xl border-2 border-brand-100 bg-brand-50 p-4 transition-colors hover:border-brand-300 hover:bg-brand-100/70"
-              >
-                <div className="truncate text-base font-semibold text-ink">
-                  {c.nombre_cliente}
-                </div>
-                <div className="mt-0.5 text-xs text-ink-3">
-                  {fmtFecha(c.abierta_en)}
-                </div>
-                <div className="mt-3 text-xl font-bold text-brand-700">
-                  {fmtMoney(c.total)}
-                </div>
-              </Link>
+              <CuentaCard key={c.id} c={c} />
             ))}
           </div>
         )}
-      </Card>
+      </section>
 
-      <Card title="Cerradas recientemente">
+      <Card title="Cerradas recientemente" description="Las últimas cuentas cobradas">
         {cerradas.length === 0 ? (
-          <Empty>Aún no has cerrado ninguna cuenta.</Empty>
+          <Empty icon="check">Aún no has cerrado ninguna cuenta.</Empty>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-sm">
-              <colgroup>
-                <col />
-                <col className="w-44" />
-                <col className="w-36" />
-                <col className="w-28" />
-              </colgroup>
-              <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Cliente</th>
-                  <th className="pb-2 pr-4 font-medium">Cerrada</th>
-                  <th className="pb-2 pr-4 font-medium">Pago</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {cerradas.map((c) => (
-                  <tr key={c.id} className="border-t border-ink/6">
-                    <td className="truncate py-3 pr-4">
-                      <Link href={`/cuentas/${c.id}`} className="hover:underline">
-                        {c.nombre_cliente}
-                      </Link>
-                    </td>
-                    <td className="py-3 pr-4">{fmtFecha(c.cerrada_en)}</td>
-                    <td className="py-3 pr-4">
-                      <Badge tone={metodoTone(c.metodo_pago)}>
-                        {metodoLabel(c.metodo_pago)}
-                      </Badge>
-                    </td>
-                    <td className="py-3 text-right font-medium text-ink">
+          <ul className="-my-1 divide-y divide-line/70">
+            {cerradas.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/cuentas/${c.id}`}
+                  className="group -mx-3 flex items-center gap-4 rounded-xl px-3 py-3 transition-colors hover:bg-plane"
+                >
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-plane font-display text-sm font-bold text-ink-2 ring-1 ring-inset ring-line">
+                    {c.nombre_cliente.trim().charAt(0).toUpperCase() || "?"}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-semibold text-ink">{c.nombre_cliente}</div>
+                    <div className="mt-0.5 text-xs text-ink-3">{fmtFecha(c.cerrada_en)}</div>
+                  </div>
+                  <div className="flex shrink-0 flex-col items-end gap-1 sm:flex-row-reverse sm:items-center sm:gap-4">
+                    <div className="num text-right font-display text-[15px] font-bold tracking-tight text-ink sm:w-28">
                       {fmtMoney(c.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                    </div>
+                    <Badge tone={metodoTone(c.metodo_pago)}>{metodoLabel(c.metodo_pago)}</Badge>
+                  </div>
+                  <Icon name="chevronRight" size={16} className="text-ink-3 opacity-0 transition-opacity group-hover:opacity-100" />
+                </Link>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
     </>

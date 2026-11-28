@@ -103,8 +103,9 @@ export async function asignarCategoria(
   const supabase = await createClient();
   let categoria: string | null = null;
   if (!quitar) {
+    // La categoría llega de un botón de sugerencia ("categoria") o de lo que se escribió ("nueva")
     categoria = unificarCategoria(
-      limpiarCategoria(formData.get("categoria")),
+      limpiarCategoria(formData.get("categoria") ?? formData.get("nueva")),
       await categoriasExistentes(supabase),
     );
     if (!categoria) return { error: "Escribe o elige la categoría." };

@@ -1,6 +1,6 @@
 "use client";
 
-import { buttonVariants } from "@/components/ui";
+import { btn } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
 /** Aparte del Receipt (que es Server Component) para no tener que hidratar
@@ -12,7 +12,7 @@ export function PrintButton() {
       <button
         type="button"
         onClick={() => window.print()}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+        className={btn("secondary")}
       >
         <Icon name="print" size={16} />
         Imprimir

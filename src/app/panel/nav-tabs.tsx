@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const TABS = [
-  { href: "/panel", label: "Bares" },
+  { href: "/panel", label: "Negocios" },
   { href: "/panel/usuarios", label: "Usuarios" },
   { href: "/panel/productos", label: "Qué se vende" },
   { href: "/panel/modulos", label: "Módulos" },
@@ -14,17 +14,21 @@ export function PanelNavTabs() {
   const pathname = usePathname();
 
   return (
-    <nav className="flex gap-1 border-b border-line px-4 md:px-8">
+    <nav
+      aria-label="Secciones del panel"
+      className="relative mx-auto flex max-w-6xl gap-1 overflow-x-auto px-4 pb-3 pt-1 [scrollbar-width:none] sm:px-6 lg:px-10 [&::-webkit-scrollbar]:hidden"
+    >
       {TABS.map((t) => {
         const active = pathname === t.href;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={`border-b-2 px-3 py-2.5 text-sm font-medium transition-colors ${
+            aria-current={active ? "page" : undefined}
+            className={`shrink-0 rounded-full px-4 py-2 text-[13.5px] font-semibold transition-colors ${
               active
-                ? "border-brand-500 text-ink"
-                : "border-transparent text-ink-2 hover:text-ink"
+                ? "bg-white text-ink shadow-sm"
+                : "text-white/65 hover:bg-white/10 hover:text-white"
             }`}
           >
             {t.label}

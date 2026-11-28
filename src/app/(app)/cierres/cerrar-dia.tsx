@@ -2,7 +2,7 @@
 
 import { useActionState, useRef } from "react";
 import { cerrarDia } from "./actions";
-import { Modal, buttonVariants } from "@/components/ui";
+import { Modal, btn } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { Icon } from "@/components/icons";
 import type { ActionState } from "@/lib/action";
@@ -31,7 +31,7 @@ export function CerrarDia({
         type="button"
         onClick={() => dialogRef.current?.showModal()}
         disabled={cuentas === 0}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${buttonVariants.primary}`}
+        className={btn("primary")}
       >
         <Icon name="lock" size={16} />
         Cerrar día
@@ -68,11 +68,11 @@ export function CerrarDia({
 
           {state?.error ? <p className="text-sm text-crit">{state.error}</p> : null}
 
-          <div className="flex justify-end gap-2 border-t border-ink/8 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button
               type="button"
               onClick={cerrar}
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+              className={btn("secondary")}
             >
               Cancelar
             </button>

@@ -2,6 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { actualizarCantidad } from "../actions";
+import { Icon } from "@/components/icons";
 import { useToast } from "@/components/toast";
 import { useCuenta } from "./cuenta-provider";
 import type { ActionState } from "@/lib/action";
@@ -62,12 +63,39 @@ export function QtyInput({
     formRef.current?.requestSubmit();
   }
 
+  /** Sube o baja la cantidad con los botones − / + (en 0 el renglón se quita). */
+  function paso(delta: number) {
+    const actual = Number(inputRef.current?.value ?? cantidad);
+    const n = Math.max(0, (Number.isFinite(actual) ? actual : cantidad) + delta);
+    if (!inputRef.current) return;
+    inputRef.current.value = String(n);
+    ultimaEnviada.current = n;
+    formRef.current?.requestSubmit();
+  }
+
+  const botonPaso =
+    "flex h-8 w-8 items-center justify-center text-ink-2 transition-colors hover:bg-brand-50 hover:text-brand-700 active:bg-brand-100 disabled:pointer-events-none disabled:opacity-40";
+
   return (
     <div>
-      <form ref={formRef} action={guardar} className="flex items-center gap-1">
+      <form
+        ref={formRef}
+        action={guardar}
+        className="inline-flex items-center overflow-hidden rounded-xl border border-line bg-surface shadow-xs"
+      >
         <input type="hidden" name="item_id" value={itemId} />
         <input type="hidden" name="cuenta_id" value={cuentaId} />
+        <button
+          type="button"
+          onClick={() => paso(-1)}
+          disabled={deshabilitado}
+          aria-label="Quitar una unidad"
+          className={botonPaso}
+        >
+          <Icon name="minus" size={15} />
+        </button>
         <input
+          key={cantidad} /* si la cantidad cambia por otro lado (tocar el producto), el campo se pone al día */
           ref={inputRef}
           name="cantidad"
           type="number"
@@ -75,6 +103,7 @@ export function QtyInput({
           step="any"
           defaultValue={cantidad}
           disabled={deshabilitado}
+          aria-label="Cantidad"
           onBlur={(e) => enviarSiCambio(e.currentTarget.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -82,8 +111,17 @@ export function QtyInput({
               enviarSiCambio(e.currentTarget.value);
             }
           }}
-          className="w-12 rounded-md border border-ink/15 bg-surface py-0.5 text-center text-xs tabular-nums text-ink outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-500/20 disabled:opacity-60"
+          className="num h-8 w-11 border-x border-line bg-transparent text-center text-sm font-semibold text-ink outline-none [appearance:textfield] focus:bg-brand-50 disabled:opacity-60 [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
+        <button
+          type="button"
+          onClick={() => paso(1)}
+          disabled={deshabilitado}
+          aria-label="Agregar una unidad"
+          className={botonPaso}
+        >
+          <Icon name="plus" size={15} />
+        </button>
       </form>
       {state?.error ? (
         <p className="mt-1 max-w-[10rem] text-[11px] leading-tight text-crit">

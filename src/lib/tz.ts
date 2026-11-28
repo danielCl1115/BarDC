@@ -77,3 +77,16 @@ export function diasEntre(desde: string, hasta: string): number {
   const diff = inicioDiaUTC(hasta).getTime() - inicioDiaUTC(desde).getTime();
   return Math.round(diff / 86_400_000) + 1;
 }
+
+const fmtFechaLarga = new Intl.DateTimeFormat("es-CO", { weekday: "long", day: "numeric", month: "long", timeZone: TZ });
+const fmtHora24 = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", hour12: false, timeZone: TZ });
+
+/** Saludo según la hora del negocio y la fecha de hoy en palabras ("jueves, 26 de noviembre"). */
+export function saludoYFecha(): { saludo: string; fecha: string } {
+  const ahora = new Date();
+  const h = Number(fmtHora24.format(ahora)) % 24;
+  const saludo = h < 12 ? "Buenos días" : h < 19 ? "Buenas tardes" : "Buenas noches";
+  const f = fmtFechaLarga.format(ahora);
+  return { saludo, fecha: f.charAt(0).toUpperCase() + f.slice(1) };
+}
+

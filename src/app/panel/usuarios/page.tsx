@@ -17,7 +17,7 @@ export default async function PanelUsuariosPage() {
   if (!isAdminClientConfigured) {
     return (
       <>
-        <PageHeader title="Usuarios" description="Quién opera cada bar" />
+        <PageHeader title="Usuarios" description="Quién opera cada negocio" />
         <Empty>Falta SUPABASE_SERVICE_ROLE_KEY.</Empty>
       </>
     );
@@ -45,10 +45,10 @@ export default async function PanelUsuariosPage() {
 
   return (
     <>
-      <PageHeader title="Usuarios" description="Quién opera cada bar, con acceso a todos" />
+      <PageHeader title="Usuarios" description="Quién opera cada negocio" />
 
       {bares.length === 0 ? (
-        <Empty>Todavía no hay bares.</Empty>
+        <Empty icon="store">Todavía no hay negocios.</Empty>
       ) : (
         <div className="space-y-4">
           {bares.map((bar) => {
@@ -56,21 +56,21 @@ export default async function PanelUsuariosPage() {
             return (
               <Card key={bar.id} title={bar.nombre} description={`${equipo.length} usuario(s)`}>
                 {equipo.length === 0 ? (
-                  <Empty>Sin usuarios todavía.</Empty>
+                  <Empty icon="users">Sin usuarios todavía.</Empty>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm">
+                    <table className="w-full min-w-[560px] text-sm">
                       <thead>
-                        <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-3">
-                          <th className="pb-2 pr-4">Nombre</th>
-                          <th className="pb-2 pr-4">Correo</th>
-                          <th className="pb-2 pr-4">Rol</th>
-                          <th className="pb-2">Estado</th>
+                        <tr className="border-b border-line text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                          <th className="pb-2 pr-4 font-semibold">Nombre</th>
+                          <th className="pb-2 pr-4 font-semibold">Correo</th>
+                          <th className="pb-2 pr-4 font-semibold">Rol</th>
+                          <th className="pb-2 font-semibold">Estado</th>
                         </tr>
                       </thead>
                       <tbody>
                         {equipo.map((p) => (
-                          <tr key={p.id} className="border-b border-line last:border-0">
+                          <tr key={p.id} className="border-b border-line/70 last:border-0">
                             <td className="py-2.5 pr-4 font-medium text-ink">{p.nombre}</td>
                             <td className="py-2.5 pr-4 text-ink-2">{emails.get(p.id) ?? "—"}</td>
                             <td className="py-2.5 pr-4">

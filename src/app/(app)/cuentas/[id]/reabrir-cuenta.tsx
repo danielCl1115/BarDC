@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { reabrirCuenta } from "../actions";
-import { Modal, buttonVariants } from "@/components/ui";
+import { Modal, btn } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { Icon } from "@/components/icons";
 import { useToast } from "@/components/toast";
@@ -34,7 +34,7 @@ export function ReabrirCuenta({
       <button
         type="button"
         onClick={() => dialogRef.current?.showModal()}
-        className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+        className={btn("secondary")}
       >
         <Icon name="undo" size={16} />
         Reabrir cuenta
@@ -52,11 +52,11 @@ export function ReabrirCuenta({
 
           {state?.error ? <p className="text-sm text-crit">{state.error}</p> : null}
 
-          <div className="flex justify-end gap-2 border-t border-ink/8 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button
               type="button"
               onClick={cerrar}
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+              className={btn("secondary")}
             >
               Cancelar
             </button>

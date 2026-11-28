@@ -52,7 +52,7 @@ export function LoginForm({ bares }: { bares: { id: string; nombre: string }[] }
   };
 
   return (
-    <form action={formAction} className="space-y-4">
+    <form action={formAction} className="space-y-5">
       {bares.length > 0 ? (
         <Field label="Negocio">
           <select
@@ -78,13 +78,13 @@ export function LoginForm({ bares }: { bares: { id: string; nombre: string }[] }
       ) : null}
 
       {bares.length > 1 ? (
-        <label className="flex items-center gap-2 text-xs text-ink-3">
+        <label className="flex cursor-pointer items-center gap-2.5 text-[13px] text-ink-2">
           <input
             type="checkbox"
             checked={recordar}
             onChange={(e) => cambiarRecordar(e.target.checked)}
-            style={{ accentColor: "#22d3ee" }}
-            className="h-4 w-4 rounded"
+            style={{ accentColor: "#0891b2" }}
+            className="h-[18px] w-[18px] rounded"
           />
           Recordar este negocio en este dispositivo
         </label>
@@ -105,12 +105,12 @@ export function LoginForm({ bares }: { bares: { id: string; nombre: string }[] }
       </Field>
 
       {state?.error ? (
-        <p className="rounded-md bg-crit/10 px-3 py-2 text-sm text-crit">
+        <p role="alert" className="rounded-xl bg-crit/10 px-3.5 py-2.5 text-[13.5px] font-medium text-crit">
           {state.error}
         </p>
       ) : null}
 
-      <SubmitButton pendingText="Entrando..." className="w-full">
+      <SubmitButton pendingText="Entrando..." className="w-full py-3! text-[15px]">
         Entrar
       </SubmitButton>
     </form>

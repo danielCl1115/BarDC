@@ -27,15 +27,15 @@ export function Receipt({
     <div className="mx-auto w-full max-w-sm print:max-w-full">
       <PrintButton />
 
-      <div className="rounded-xl border border-ink/8 bg-surface px-6 pb-6 pt-7 shadow-[0_1px_2px_rgba(11,11,11,0.04)] print:rounded-none print:border-0 print:shadow-none">
+      <div className="rounded-2xl border border-line/80 bg-surface px-6 pb-7 pt-8 shadow-card print:rounded-none print:border-0 print:shadow-none">
         <div className="text-center">
-          <div className="text-base font-bold uppercase tracking-wide text-ink">
+          <div className="font-display text-base font-bold uppercase tracking-wide text-ink">
             {barNombre}
           </div>
           <div className="mt-2 text-[11px] font-semibold uppercase tracking-[0.2em] text-ink-3">
             Recibo
           </div>
-          <div className="mt-1 text-xl font-bold text-ink">
+          <div className="mt-1 font-display text-xl font-bold text-ink">
             {cuenta.nombre_cliente}
           </div>
           <div className="mt-0.5 text-xs text-ink-3">
@@ -70,7 +70,7 @@ export function Receipt({
           </span>
         </div>
 
-        <div className="mt-3 space-y-1 border-t border-ink/8 pt-3 font-mono text-[13px] text-ink-2">
+        <div className="mt-3 space-y-1 border-t border-line pt-3 font-mono text-[13px] text-ink-2">
           {cuenta.pago_efectivo > 0 ? (
             <div className="flex justify-between">
               <span>Efectivo</span>
@@ -90,6 +90,7 @@ export function Receipt({
         <div className="mt-5 flex justify-center">
           <Badge tone="good">Pagado</Badge>
         </div>
+        <p className="mt-4 text-center text-xs text-ink-3">¡Gracias por tu visita!</p>
       </div>
     </div>
   );

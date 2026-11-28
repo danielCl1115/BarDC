@@ -5,39 +5,159 @@
 }
 
 @theme {
+  /* Tipografías: cuerpo e interfaz (Inter) y títulos/cifras (Plus Jakarta Sans) */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+
   /* Marca (Stockeo): cian tecnológico, con violeta como acento de gradiente */
-  --color-brand-50: #e6fbff;
-  --color-brand-100: #c7f4fd;
+  --color-brand-50: #ecfeff;
+  --color-brand-100: #cffafe;
+  --color-brand-200: #a5f3fc;
+  --color-brand-300: #67e8f9;
   --color-brand-400: #22d3ee;
   --color-brand-500: #0891b2;
   --color-brand-600: #0e7490;
   --color-brand-700: #155e75;
+  --color-brand-800: #164e63;
+  --color-brand-900: #083344;
 
   /* Segunda serie (categórica, orden fijo) */
-  --color-accent2: #9333ea;
+  --color-accent2: #7c3aed;
 
-  /* Tinta / superficies (tema claro) */
+  /* Tinta / superficies (tema claro, grises fríos) */
   --color-ink: #0b1220;
-  --color-ink-2: #4b5568;
-  --color-ink-3: #848da0;
+  --color-ink-2: #475569;
+  --color-ink-3: #6b7689;
   --color-surface: #ffffff;
-  --color-plane: #f5f7fb;
-  --color-line: #e4e8f1;
+  --color-plane: #f4f6fa;
+  --color-line: #e3e8f0;
   --color-baseline: #c9d0de;
+
+  /* Noche: barra lateral y zonas oscuras */
+  --color-night: #0a0f1c;
+  --color-night-2: #111a2e;
+  --color-night-3: #18233b;
 
   /* Estado (reservados: nunca para series) */
   --color-good: #15803d;
   --color-warn: #b45309;
   --color-serious: #c2410c;
   --color-crit: #be123c;
+
+  /* Radios y sombras de la marca */
+  --radius-card: 1rem;
+  --shadow-card: 0 1px 2px rgb(11 18 32 / 0.04), 0 10px 28px -14px rgb(11 18 32 / 0.12);
+  --shadow-pop: 0 4px 12px rgb(11 18 32 / 0.08), 0 24px 56px -16px rgb(11 18 32 / 0.28);
+  --shadow-brand: 0 1px 2px rgb(8 145 178 / 0.35), 0 8px 20px -8px rgb(8 145 178 / 0.55);
+
+  --animate-fade-in: fade-in 0.18s ease-out both;
+  --animate-pop-in: pop-in 0.2s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-slide-up: slide-up 0.26s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  --animate-shimmer: shimmer 1.6s linear infinite;
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+  @keyframes pop-in {
+    from {
+      opacity: 0;
+      transform: translateY(6px) scale(0.98);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(14px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
+  @keyframes shimmer {
+    from {
+      background-position: -200% 0;
+    }
+    to {
+      background-position: 200% 0;
+    }
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  scroll-behavior: smooth;
 }
 
 body {
   background: var(--color-plane);
   color: var(--color-ink);
-  font-family:
-    ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, Helvetica,
-    Arial, sans-serif;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.55;
+  font-feature-settings: "cv11", "ss01";
+  text-rendering: optimizeLegibility;
+}
+
+/* Cifras (dinero, cantidades) alineadas y estables: no "bailan" al cambiar */
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum", "cv11";
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  letter-spacing: -0.015em;
+}
+
+::selection {
+  background: var(--color-brand-200);
+  color: var(--color-brand-900);
+}
+
+/* Anillo de foco claro y consistente (teclado y lectores) */
+:where(a, button, input, select, textarea, summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-500);
+  outline-offset: 2px;
+}
+
+/* Scroll discreto (en la capa base para que las utilidades, como ocultarlo, puedan ganarle) */
+@layer base {
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-baseline) transparent;
+  }
+}
+
+/* Diálogos: entrada suave */
+dialog[open] {
+  animation: var(--animate-pop-in);
+}
+dialog::backdrop {
+  animation: var(--animate-fade-in);
+}
+
+/* Sin parpadeos para quien prefiere menos movimiento */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 @media print {

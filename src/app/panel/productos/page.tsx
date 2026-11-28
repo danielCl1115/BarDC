@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireSuperAdmin } from "@/lib/super-admin";
 import { createAdminClient, isAdminClientConfigured } from "@/lib/supabase/admin";
-import { Card, PageHeader, Empty, Field, inputClass, buttonVariants } from "@/components/ui";
+import { Card, PageHeader, Empty, Field, inputClass, btn, chip } from "@/components/ui";
 import { TopProductosChart } from "@/components/charts";
 import { fmtMoney, fmtCantidad, fmtDiaYMD } from "@/lib/format";
 import { hoyYMD, inicioDiaUTC, sumarDias } from "@/lib/tz";
@@ -31,12 +31,6 @@ function qs(params: Record<string, string | undefined>): string {
   return s ? `?${s}` : "";
 }
 
-const pill = (activo: boolean) =>
-  `rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-    activo
-      ? "border-brand-500 bg-brand-500 text-white"
-      : "border-ink/15 bg-surface text-ink-2 hover:bg-plane"
-  }`;
 
 export default async function PanelProductosPage({
   searchParams,
@@ -48,7 +42,7 @@ export default async function PanelProductosPage({
   if (!isAdminClientConfigured) {
     return (
       <>
-        <PageHeader title="Qué se vende" description="Entre todos los bares" />
+        <PageHeader title="Qué se vende" description="Entre todos los negocios" />
         <Empty>Falta SUPABASE_SERVICE_ROLE_KEY.</Empty>
       </>
     );
@@ -124,7 +118,7 @@ export default async function PanelProductosPage({
     <>
       <PageHeader
         title="Qué se vende"
-        description="Entre todos los bares · te dice qué te conviene ofrecer más barato como distribuidor"
+        description="Entre todos los negocios · te dice qué te conviene ofrecer más barato como distribuidor"
       />
 
       <Card title="Periodo">
@@ -133,7 +127,7 @@ export default async function PanelProductosPage({
             <Link
               key={p.valor}
               href={`/panel/productos${qs({ periodo: p.valor })}`}
-              className={pill(periodo === p.valor)}
+              className={chip(periodo === p.valor)}
             >
               {p.etiqueta}
             </Link>
@@ -143,7 +137,7 @@ export default async function PanelProductosPage({
         {periodo === "personalizado" ? (
           <form
             method="get"
-            className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/8 pt-4"
+            className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4"
           >
             <input type="hidden" name="periodo" value="personalizado" />
             <Field label="Desde">
@@ -154,7 +148,7 @@ export default async function PanelProductosPage({
             </Field>
             <button
               type="submit"
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium ${buttonVariants.primary}`}
+              className={btn("primary")}
             >
               Aplicar
             </button>
@@ -166,7 +160,7 @@ export default async function PanelProductosPage({
 
       <Card title="Top 10 por cantidad vendida">
         {paraGrafico.length === 0 ? (
-          <Empty>Todavía no hay ventas en este periodo.</Empty>
+          <Empty icon="chart">Todavía no hay ventas en este periodo.</Empty>
         ) : (
           <TopProductosChart data={paraGrafico} />
         )}
@@ -174,28 +168,28 @@ export default async function PanelProductosPage({
 
       <Card title="Productos más vendidos">
         {topProductos.length === 0 ? (
-          <Empty>Todavía no hay ventas registradas en este periodo.</Empty>
+          <Empty icon="chart">Todavía no hay ventas registradas en este periodo.</Empty>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-3">
+                <tr className="border-b border-line text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
                   <th className="pb-2 pr-3" rowSpan={2}>Producto</th>
                   <th className="pb-2 pr-3" rowSpan={2}>Cantidad vendida</th>
                   <th className="pb-2 pr-3" rowSpan={2}>Ingresos generados</th>
                   <th className="border-l border-line px-3 pb-1 pt-0 text-center" colSpan={2}>
-                    Por bar
+                    Por negocio
                   </th>
-                  <th className="pb-2" rowSpan={2}>En qué bares</th>
+                  <th className="pb-2" rowSpan={2}>En qué negocios</th>
                 </tr>
-                <tr className="border-b border-line text-left text-xs uppercase tracking-wide text-ink-3">
+                <tr className="border-b border-line text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
                   <th className="border-l border-line px-3 pb-2">A cuánto lo vende</th>
                   <th className="px-3 pb-2">A cuánto lo consigue</th>
                 </tr>
               </thead>
               <tbody>
                 {topProductos.map((p) => (
-                  <tr key={p.nombre} className="border-b border-line last:border-0">
+                  <tr key={p.nombre} className="border-b border-line/70 last:border-0">
                     <td className="py-2.5 pr-3 font-medium text-ink">{p.nombre}</td>
                     <td className="py-2.5 pr-3 text-ink-2">{fmtCantidad(p.cantidad)}</td>
                     <td className="py-2.5 pr-3 text-ink-2">{fmtMoney(p.ingresos)}</td>

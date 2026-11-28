@@ -63,18 +63,18 @@ export default async function HistorialPage() {
                 <col />
               </colgroup>
               <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Fecha</th>
-                  <th className="pb-2 pr-4 font-medium">Usuario</th>
-                  <th className="pb-2 pr-4 font-medium">Acción</th>
-                  <th className="pb-2 font-medium">Detalle</th>
+                <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="pb-2 pr-4 font-semibold">Fecha</th>
+                  <th className="pb-2 pr-4 font-semibold">Usuario</th>
+                  <th className="pb-2 pr-4 font-semibold">Acción</th>
+                  <th className="pb-2 font-semibold">Detalle</th>
                 </tr>
               </thead>
               <tbody>
                 {filas.map((f) => {
                   const meta = ACCION_META[f.accion];
                   return (
-                    <tr key={f.id} className="border-t border-ink/6 align-top">
+                    <tr key={f.id} className="border-t border-line/70 align-top">
                       <td className="whitespace-nowrap py-3 pr-4 text-ink-2">
                         {fmtFecha(f.created_at)}
                       </td>

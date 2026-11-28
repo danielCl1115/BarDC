@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
 import { getBarActual, requireModulo } from "@/lib/modulos";
-import { Badge, Button, Card, Empty, PageHeader, StatTile, buttonVariants } from "@/components/ui";
+import { Badge, Button, Card, Empty, PageHeader, StatTile, btn } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { fmtCantidad, fmtFecha, fmtMoney } from "@/lib/format";
 import { metodoLabel, metodoTone } from "@/lib/metodo-pago";
@@ -51,7 +51,7 @@ export default async function CierreDetallePage({
         </Button>
         <a
           href={`/cierres/${cierre.id}/exportar`}
-          className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.primary}`}
+          className={btn("primary")}
         >
           <Icon name="download" size={16} />
           Descargar Excel
@@ -67,8 +67,10 @@ export default async function CierreDetallePage({
       <PagosResumen r={cierre} />
 
       {conGanancias ? (
-        <div className="grid gap-4 sm:grid-cols-3">
-          <StatTile label="Costo de lo vendido" value={fmtMoney(cierre.costo)} icon="box" />
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
+          <div className="col-span-2 lg:col-span-1">
+            <StatTile label="Costo de lo vendido" value={fmtMoney(cierre.costo)} icon="box" />
+          </div>
           <StatTile
             label="Ganancia"
             value={fmtMoney(ganancia)}
@@ -112,20 +114,20 @@ export default async function CierreDetallePage({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Hora</th>
-                  <th className="pb-2 pr-4 font-medium">Cliente</th>
-                  <th className="pb-2 pr-4 font-medium">Forma de pago</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Efectivo</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Transferencia</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
+                <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="pb-2 pr-4 font-semibold">Hora</th>
+                  <th className="pb-2 pr-4 font-semibold">Cliente</th>
+                  <th className="pb-2 pr-4 font-semibold">Forma de pago</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Efectivo</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Transferencia</th>
+                  <th className="pb-2 text-right font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {ventas.map((v) => {
                   const pago = pagoDeVenta(v);
                   return (
-                    <tr key={v.id} className="border-t border-ink/6">
+                    <tr key={v.id} className="border-t border-line/70">
                       <td className="py-2.5 pr-4 text-ink-2">{fmtFecha(v.cerradaEn)}</td>
                       <td className="py-2.5 pr-4 text-ink">{v.cliente}</td>
                       <td className="py-2.5 pr-4">
@@ -150,21 +152,21 @@ export default async function CierreDetallePage({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[480px] text-sm">
               <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Producto</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Cantidad</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Ventas</th>
+                <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="pb-2 pr-4 font-semibold">Producto</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Cantidad</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Ventas</th>
                   {conGanancias ? (
                     <>
-                      <th className="pb-2 pr-4 text-right font-medium">Costo</th>
-                      <th className="pb-2 text-right font-medium">Ganancia</th>
+                      <th className="pb-2 pr-4 text-right font-semibold">Costo</th>
+                      <th className="pb-2 text-right font-semibold">Ganancia</th>
                     </>
                   ) : null}
                 </tr>
               </thead>
               <tbody>
                 {productos.map((p) => (
-                  <tr key={p.producto} className="border-t border-ink/6">
+                  <tr key={p.producto} className="border-t border-line/70">
                     <td className="py-2.5 pr-4 text-ink">{p.producto}</td>
                     <td className="py-2.5 pr-4 text-right">{fmtCantidad(p.cantidad)}</td>
                     <td className="py-2.5 pr-4 text-right">{fmtMoney(p.ventas)}</td>

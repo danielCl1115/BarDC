@@ -52,3 +52,16 @@ export function fmtMesAnio(ym: string): string {
 export function fmtCantidad(n: number | null | undefined): string {
   return String(Number(n ?? 0));
 }
+
+/** "hace 5 min", "hace 2 h", "ayer"... para saber cuánto lleva abierta una cuenta. */
+export function fmtHace(iso: string | null | undefined): string {
+  if (!iso) return "—";
+  const min = Math.max(0, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+  if (min < 1) return "ahora mismo";
+  if (min < 60) return `hace ${min} min`;
+  const h = Math.floor(min / 60);
+  if (h < 24) return `hace ${h} h`;
+  const d = Math.floor(h / 24);
+  return d === 1 ? "hace 1 día" : `hace ${d} días`;
+}
+

@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { desactivarBarConfirmado, togglearBarActivo } from "./actions";
-import { Modal, buttonVariants } from "@/components/ui";
+import { Modal, btn } from "@/components/ui";
 import { SubmitButton } from "@/components/submit-button";
 import { useToast } from "@/components/toast";
 import type { ActionState } from "@/lib/action";
@@ -37,7 +37,7 @@ export function BarActivoControl({
         <input type="hidden" name="id" value={barId} />
         <button
           type="submit"
-          className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-plane"
+          className={btn("secondary", "sm")}
         >
           Activar
         </button>
@@ -52,12 +52,12 @@ export function BarActivoControl({
       <button
         type="button"
         onClick={() => dialogRef.current?.showModal()}
-        className="rounded-md border border-line px-2.5 py-1 text-xs font-medium text-ink-2 hover:bg-crit/10 hover:text-crit"
+        className={`${btn("secondary", "sm")} hover:border-crit/30! hover:bg-crit/10! hover:text-crit!`}
       >
         Desactivar
       </button>
 
-      <Modal dialogRef={dialogRef} title="Desactivar bar" onClose={cerrar}>
+      <Modal dialogRef={dialogRef} title="Desactivar negocio" onClose={cerrar}>
         <form action={formAction} className="space-y-4">
           <input type="hidden" name="id" value={barId} />
 
@@ -66,13 +66,13 @@ export function BarActivoControl({
             personal no va a poder volver a entrar hasta que lo actives de nuevo.
           </p>
 
-          {state?.error ? <p className="text-sm text-crit">{state.error}</p> : null}
+          {state?.error ? <p className="rounded-lg bg-crit/10 px-3 py-2 text-sm text-crit">{state.error}</p> : null}
 
           <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button
               type="button"
               onClick={cerrar}
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+              className={btn("secondary")}
             >
               Cancelar
             </button>

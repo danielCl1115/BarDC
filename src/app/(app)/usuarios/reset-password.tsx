@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useRef } from "react";
 import { resetearPassword } from "./actions";
-import { Field, Modal, buttonVariants } from "@/components/ui";
+import { Field, Modal, btn } from "@/components/ui";
 import { PasswordInput } from "@/components/password-input";
 import { SubmitButton } from "@/components/submit-button";
 import { Icon } from "@/components/icons";
@@ -34,9 +34,11 @@ export function ResetearPassword({ id, nombre }: { id: string; nombre: string })
         type="button"
         onClick={() => dialogRef.current?.showModal()}
         title="Cambiar contraseña"
-        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-3 hover:bg-plane hover:text-ink"
+        aria-label={`Cambiar la contraseña de ${nombre}`}
+        className="inline-flex h-9 items-center gap-1.5 rounded-lg px-3 text-[13px] font-semibold text-ink-2 transition-colors hover:bg-plane hover:text-ink"
       >
         <Icon name="key" size={15} />
+        Contraseña
       </button>
 
       <Modal dialogRef={dialogRef} title={`Contraseña de ${nombre}`} onClose={cerrar}>
@@ -49,11 +51,11 @@ export function ResetearPassword({ id, nombre }: { id: string; nombre: string })
 
           {state?.error ? <p className="text-sm text-crit">{state.error}</p> : null}
 
-          <div className="flex justify-end gap-2 border-t border-ink/8 pt-4">
+          <div className="flex justify-end gap-2 border-t border-line pt-4">
             <button
               type="button"
               onClick={cerrar}
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+              className={btn("secondary")}
             >
               Cancelar
             </button>

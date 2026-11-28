@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { requireModulo } from "@/lib/modulos";
 import { createClient } from "@/lib/supabase/server";
-import { Card, Empty, PageHeader, StatTile, Field, inputClass, buttonVariants } from "@/components/ui";
+import { Card, Empty, PageHeader, StatTile, Field, inputClass, btn, chip } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { fmtMoney, fmtFecha, fmtDiaYMD, fmtCantidad } from "@/lib/format";
 import { hoyYMD, diasEntre, sumarDias, inicioDiaUTC } from "@/lib/tz";
@@ -16,13 +16,6 @@ function qs(params: Record<string, string | undefined>): string {
   const s = sp.toString();
   return s ? `?${s}` : "";
 }
-
-const pill = (activo: boolean) =>
-  `rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-    activo
-      ? "border-brand-500 bg-brand-500 text-white"
-      : "border-ink/15 bg-surface text-ink-2 hover:bg-plane"
-  }`;
 
 export default async function ComprasPage({
   searchParams,
@@ -95,9 +88,14 @@ export default async function ComprasPage({
         description="Registrar entradas de inventario. Suma stock y actualiza el costo."
       />
 
-      <Card title="Nueva compra">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4">
+        <StatTile label="Compras del periodo" value={compras.length} icon="truck" hint={rangoTexto} />
+        <StatTile label="Invertido en el periodo" value={fmtMoney(totalPeriodo)} icon="trend" hint="Suma de las compras" />
+      </div>
+
+      <Card title="Nueva compra" description="Suma el stock de los productos y actualiza su costo">
         {productos.length === 0 ? (
-          <Empty>Primero crea productos en la pantalla de Productos.</Empty>
+          <Empty icon="box">Primero crea productos en la pantalla de Productos.</Empty>
         ) : (
           <CompraForm productos={productos} />
         )}
@@ -106,14 +104,14 @@ export default async function ComprasPage({
       <Card title="Filtros">
         <div className="flex flex-wrap gap-2">
           {PERIODOS.map((p) => (
-            <Link key={p.valor} href={`/compras${qs({ periodo: p.valor })}`} className={pill(periodo === p.valor)}>
+            <Link key={p.valor} href={`/compras${qs({ periodo: p.valor })}`} className={chip(periodo === p.valor)}>
               {p.etiqueta}
             </Link>
           ))}
         </div>
 
         {periodo === "personalizado" ? (
-          <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/8 pt-4">
+          <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
             <input type="hidden" name="periodo" value="personalizado" />
             <Field label="Desde">
               <input type="date" name="desde" defaultValue={desde} className={inputClass} />
@@ -123,18 +121,18 @@ export default async function ComprasPage({
             </Field>
             <button
               type="submit"
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium ${buttonVariants.primary}`}
+              className={btn("primary")}
             >
               Aplicar
             </button>
           </form>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center justify-end border-t border-ink/8 pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-end border-t border-line pt-4">
           {puedeExportar ? (
             <a
               href={`/compras/exportar${qs({ periodo, desde, hasta })}`}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+              className={btn("secondary")}
             >
               <Icon name="download" size={16} />
               Exportar a Excel
@@ -147,52 +145,32 @@ export default async function ComprasPage({
         </div>
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <StatTile label="Compras del periodo" value={compras.length} icon="truck" />
-        <StatTile label="Invertido en el periodo" value={fmtMoney(totalPeriodo)} />
-      </div>
-
       <Card title="Compras" description={`Periodo: ${rangoTexto}`}>
         {compras.length === 0 ? (
-          <Empty>No hay compras registradas en este periodo.</Empty>
+          <Empty icon="truck">No hay compras registradas en este periodo.</Empty>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-sm">
-              <colgroup>
-                <col className="w-44" />
-                <col className="w-40" />
-                <col />
-                <col className="w-32" />
-              </colgroup>
-              <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Fecha</th>
-                  <th className="pb-2 pr-4 font-medium">Proveedor</th>
-                  <th className="pb-2 pr-4 font-medium">Productos</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
-                </tr>
-              </thead>
-              <tbody>
-                {compras.map((c) => (
-                  <tr key={c.id} className="border-t border-ink/6 align-top">
-                    <td className="truncate py-3 pr-4">{fmtFecha(c.created_at)}</td>
-                    <td className="truncate py-3 pr-4">{c.proveedor ?? "—"}</td>
-                    <td className="py-3 pr-4">
-                      <div className="truncate text-ink-2">
-                        {(productosPorCompra.get(c.id) ?? []).join(", ") || "—"}
-                      </div>
-                      {c.nota ? (
-                        <div className="mt-0.5 truncate text-xs text-ink-3">{c.nota}</div>
-                      ) : null}
-                    </td>
-                    <td className="py-3 text-right font-medium text-ink">
-                      {fmtMoney(c.total)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <ul className="-my-1 divide-y divide-line/70">
+            {compras.map((c) => (
+              <li key={c.id} className="flex items-start gap-4 py-4">
+                <span className="mt-0.5 flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-600 ring-1 ring-inset ring-brand-100">
+                  <Icon name="truck" size={18} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
+                    <span className="font-semibold text-ink">{c.proveedor ?? "Sin proveedor"}</span>
+                    <span className="text-xs text-ink-3">{fmtFecha(c.created_at)}</span>
+                  </div>
+                  <div className="mt-1 text-[13px] leading-snug text-ink-2">
+                    {(productosPorCompra.get(c.id) ?? []).join(", ") || "—"}
+                  </div>
+                  {c.nota ? <div className="mt-0.5 text-xs text-ink-3">{c.nota}</div> : null}
+                </div>
+                <div className="num shrink-0 font-display text-[16px] font-bold tracking-tight text-ink">
+                  {fmtMoney(c.total)}
+                </div>
+              </li>
+            ))}
+          </ul>
         )}
       </Card>
     </>

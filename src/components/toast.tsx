@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useCallback, useContext, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useRef, useState, type ReactNode } from "react";
 import { Icon } from "@/components/icons";
 
 type Tono = "good" | "crit";
@@ -23,19 +23,26 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     }, 2800);
   }, []);
 
+  // Valor estable: quienes usan useToast no se vuelven a renderizar cada vez que sale o entra un aviso
+  const valor = useMemo(() => ({ mostrarToast }), [mostrarToast]);
+
   return (
-    <ToastContext.Provider value={{ mostrarToast }}>
+    <ToastContext.Provider value={valor}>
       {children}
-      <div className="pointer-events-none fixed inset-x-0 bottom-5 z-50 flex flex-col items-center gap-2 px-4">
+      <div className="pointer-events-none fixed inset-x-0 bottom-6 z-[60] flex flex-col items-center gap-2 px-4 print:hidden">
         {toasts.map((t) => (
           <div
             key={t.id}
             role="status"
-            className={`pointer-events-auto flex items-center gap-2 rounded-lg px-4 py-2.5 text-sm font-medium text-white shadow-lg ${
-              t.tono === "good" ? "bg-ink" : "bg-crit"
-            }`}
+            className="pointer-events-auto flex animate-slide-up items-center gap-3 rounded-2xl bg-night py-2.5 pl-2.5 pr-5 text-sm font-medium text-white shadow-pop ring-1 ring-white/10"
           >
-            <Icon name={t.tono === "good" ? "check" : "alert"} size={15} />
+            <span
+              className={`flex h-7 w-7 items-center justify-center rounded-full ${
+                t.tono === "good" ? "bg-emerald-500/20 text-emerald-300" : "bg-rose-500/20 text-rose-300"
+              }`}
+            >
+              <Icon name={t.tono === "good" ? "check" : "alert"} size={15} />
+            </span>
             {t.mensaje}
           </div>
         ))}

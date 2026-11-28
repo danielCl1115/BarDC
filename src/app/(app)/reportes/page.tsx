@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getBarActual, requireModulo } from "@/lib/modulos";
-import { Card, Empty, PageHeader, StatTile, Badge, Field, inputClass, buttonVariants } from "@/components/ui";
+import { Card, Empty, PageHeader, StatTile, Badge, Field, inputClass, btn, chip } from "@/components/ui";
 import { Icon } from "@/components/icons";
 import { PagoPorDiaChart } from "@/components/charts";
 import { fmtMoney, fmtDiaYMD, fmtFecha } from "@/lib/format";
@@ -36,12 +36,6 @@ function qs(params: Record<string, string | undefined>): string {
   return s ? `?${s}` : "";
 }
 
-const pill = (activo: boolean) =>
-  `rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-    activo
-      ? "border-brand-500 bg-brand-500 text-white"
-      : "border-ink/15 bg-surface text-ink-2 hover:bg-plane"
-  }`;
 
 type AgruparPor = Bucket | "cierre" | "rango";
 
@@ -174,7 +168,7 @@ export default async function ReportesPage({
             <Link
               key={p.valor}
               href={`/reportes${qs({ periodo: p.valor, agrupar: porCierre ? "cierre" : undefined })}`}
-              className={pill(periodo === p.valor)}
+              className={chip(periodo === p.valor)}
             >
               {p.etiqueta}
             </Link>
@@ -182,7 +176,7 @@ export default async function ReportesPage({
         </div>
 
         {periodo === "personalizado" ? (
-          <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/8 pt-4">
+          <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
             <input type="hidden" name="periodo" value="personalizado" />
             {porCierre ? <input type="hidden" name="agrupar" value="cierre" /> : null}
             <Field label="Desde (día)">
@@ -199,7 +193,7 @@ export default async function ReportesPage({
             </Field>
             <button
               type="submit"
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium ${buttonVariants.primary}`}
+              className={btn("primary")}
             >
               Aplicar
             </button>
@@ -210,14 +204,14 @@ export default async function ReportesPage({
           </form>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink/8 pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm text-ink-3">Agrupar por:</span>
             {opcionesAgrupar.map((b) => (
               <Link
                 key={b}
                 href={`/reportes${qs({ periodo, ...paramsPersonalizado, agrupar: b })}`}
-                className={pill(agruparActual === b)}
+                className={chip(agruparActual === b)}
               >
                 {etiquetaAgrupar(b)}
               </Link>
@@ -227,7 +221,7 @@ export default async function ReportesPage({
           {puedeExportar ? (
             <a
               href={`/reportes/exportar${qs({ periodo, desde, hasta, hdesde: porHoras ? rango.horaDesde : undefined, hhasta: porHoras ? rango.horaHasta : undefined, agrupar: agruparActual })}`}
-              className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-4 py-2 text-sm font-medium transition-colors ${buttonVariants.secondary}`}
+              className={btn("secondary")}
             >
               <Icon name="download" size={16} />
               Exportar a Excel
@@ -240,18 +234,18 @@ export default async function ReportesPage({
         </div>
 
         {porCierre ? (
-          <p className="mt-4 border-t border-ink/8 pt-4 text-xs text-ink-3">
+          <p className="mt-4 border-t border-line pt-4 text-xs text-ink-3">
             Cada fila es un cierre del día (se cuenta en el periodo según cuándo se cerró). «En curso» es lo
             cobrado desde el último cierre que aún no se ha cerrado.
           </p>
         ) : null}
       </Card>
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <StatTile label="Total del periodo" value={fmtMoney(totalPeriodo)} />
-        <StatTile label="Efectivo" value={fmtMoney(porMetodo.efectivo.total)} />
-        <StatTile label="Transferencia" value={fmtMoney(porMetodo.transferencia.total)} />
-        <StatTile label="Mixto" value={fmtMoney(porMetodo.mixto.total)} />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+        <StatTile label="Total del periodo" value={fmtMoney(totalPeriodo)} icon="receipt" />
+        <StatTile label="Efectivo" value={fmtMoney(porMetodo.efectivo.total)} icon="cash" />
+        <StatTile label="Transferencia" value={fmtMoney(porMetodo.transferencia.total)} icon="bank" />
+        <StatTile label="Mixto" value={fmtMoney(porMetodo.mixto.total)} icon="card" />
       </div>
 
       <Card title="Ventas por método de pago" description={`Agrupado por ${nombreBucket.toLowerCase()}`}>
@@ -275,14 +269,14 @@ export default async function ReportesPage({
         ) : (
           <div className="grid gap-3 sm:grid-cols-3">
             {(["efectivo", "transferencia", "mixto"] as MetodoPago[]).map((m) => (
-              <div key={m} className="rounded-lg border border-ink/8 bg-plane p-4">
+              <div key={m} className="rounded-xl border border-line bg-plane/70 p-4">
                 <Badge tone={metodoTone(m)}>{metodoLabel(m)}</Badge>
-                <div className="mt-2 text-xl font-bold text-ink">{fmtMoney(porMetodo[m].total)}</div>
+                <div className="num mt-2 font-display text-2xl font-bold tracking-tight text-ink">{fmtMoney(porMetodo[m].total)}</div>
                 <div className="text-xs text-ink-3">
                   {porMetodo[m].cuentas} cuenta{porMetodo[m].cuentas === 1 ? "" : "s"}
                 </div>
                 {m === "mixto" && porMetodo.mixto.cuentas > 0 ? (
-                  <dl className="mt-3 space-y-1 border-t border-ink/8 pt-3 text-xs">
+                  <dl className="mt-3 space-y-1 border-t border-line pt-3 text-xs">
                     <div className="flex justify-between gap-2">
                       <dt className="text-ink-3">De eso, en efectivo</dt>
                       <dd className="font-medium text-ink">{fmtMoney(mixtoDetalle.enEfectivo)}</dd>
@@ -308,18 +302,18 @@ export default async function ReportesPage({
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
               <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Cierre</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Cuentas</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Efectivo</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Transferencia</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Mixto</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
+                <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="pb-2 pr-4 font-semibold">Cierre</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Cuentas</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Efectivo</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Transferencia</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Mixto</th>
+                  <th className="pb-2 text-right font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {[...filasCierre].reverse().map((f) => (
-                  <tr key={f.clave} className="border-t border-ink/6">
+                  <tr key={f.clave} className="border-t border-line/70">
                     <td className="py-3 pr-4">
                       {f.id ? (
                         <Link href={`/cierres/${f.id}`} className="font-medium text-brand-700 hover:underline">
@@ -354,18 +348,18 @@ export default async function ReportesPage({
                 <col className="w-32" />
               </colgroup>
               <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">{nombreBucket}</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Cuentas</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Efectivo</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Transferencia</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Mixto</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
+                <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="pb-2 pr-4 font-semibold">{nombreBucket}</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Cuentas</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Efectivo</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Transferencia</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Mixto</th>
+                  <th className="pb-2 text-right font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {[...filas].reverse().map((f) => (
-                  <tr key={f.clave} className="border-t border-ink/6">
+                  <tr key={f.clave} className="border-t border-line/70">
                     <td className="py-3 pr-4">{porHoras ? rangoHorasTexto : f.etiqueta}</td>
                     <td className="py-3 pr-4 text-right">{f.cuentas}</td>
                     <td className="py-3 pr-4 text-right">{fmtMoney(f.efectivo)}</td>

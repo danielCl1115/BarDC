@@ -8,9 +8,8 @@ import {
   Field,
   PageHeader,
   StatTile,
-  buttonVariants,
-  inputClass,
-} from "@/components/ui";
+  btn,
+  inputClass, chip } from "@/components/ui";
 import { Icon, type IconName } from "@/components/icons";
 import { GananciaProductosChart, GananciaTendenciaChart, MargenChart } from "@/components/charts";
 import { fmtDiaYMD, fmtMoney } from "@/lib/format";
@@ -40,12 +39,6 @@ function qs(params: Record<string, string | undefined>): string {
   return s ? `?${s}` : "";
 }
 
-const pill = (activo: boolean) =>
-  `rounded-lg border px-2.5 py-1 text-[13px] font-medium transition-colors sm:px-3 sm:py-1.5 sm:text-sm ${
-    activo
-      ? "border-brand-500 bg-brand-500 text-white"
-      : "border-ink/15 bg-surface text-ink-2 hover:bg-plane"
-  }`;
 
 /** "3 de sept – 2 de oct"; si el rango toca otro año distinto al actual, agrega el año. */
 function rangoTexto(desde: string, hasta: string, hoy: string): string {
@@ -217,14 +210,14 @@ export default async function GananciasPage({
       <Card title="Filtros">
         <div className="flex flex-wrap gap-1.5 sm:gap-2">
           {G_PERIODOS.map((p) => (
-            <Link key={p.valor} href={`/ganancias${qs({ periodo: p.valor })}`} className={pill(periodo === p.valor)}>
+            <Link key={p.valor} href={`/ganancias${qs({ periodo: p.valor })}`} className={chip(periodo === p.valor)}>
               {p.etiqueta}
             </Link>
           ))}
         </div>
 
         {periodo === "personalizado" ? (
-          <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-ink/8 pt-4">
+          <form method="get" className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
             <input type="hidden" name="periodo" value="personalizado" />
             <Field label="Desde">
               <input type="date" name="desde" defaultValue={desde} max={hoy} className={inputClass} />
@@ -234,14 +227,14 @@ export default async function GananciasPage({
             </Field>
             <button
               type="submit"
-              className={`inline-flex items-center justify-center rounded-lg px-4 py-2 text-sm font-medium ${buttonVariants.primary}`}
+              className={btn("primary")}
             >
               Aplicar
             </button>
           </form>
         ) : null}
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-ink/8 pt-4">
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
           <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <span className="text-[13px] text-ink-3 sm:text-sm">Agrupar por:</span>
             {G_BUCKETS.map((b) => (
@@ -253,7 +246,7 @@ export default async function GananciasPage({
                   hasta: periodo === "personalizado" ? hasta : undefined,
                   agrupar: b.valor,
                 })}`}
-                className={pill(bucket === b.valor)}
+                className={chip(bucket === b.valor)}
               >
                 {b.etiqueta}
               </Link>
@@ -262,7 +255,7 @@ export default async function GananciasPage({
 
           <a
             href={`/ganancias/exportar${qs({ periodo, desde, hasta, agrupar: bucket })}`}
-            className={`inline-flex items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors sm:px-4 sm:py-2 sm:text-sm ${buttonVariants.secondary}`}
+            className={`${btn("secondary", "sm")} sm:px-4 sm:py-2.5 sm:text-sm`}
           >
             <Icon name="download" size={16} />
             Exportar a Excel
@@ -418,7 +411,7 @@ export default async function GananciasPage({
         </div>
       ) : null}
 
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatTile
           label="Venta promedio"
           value={fmtMoney(ticket)}
@@ -477,18 +470,18 @@ export default async function GananciasPage({
             <div className="mt-6 overflow-x-auto">
               <table className="w-full text-sm sm:min-w-[560px]">
                 <thead>
-                  <tr className="text-left text-ink-3">
-                    <th className="pb-2 pr-4 font-medium">Producto</th>
-                    <th className="hidden sm:table-cell pb-2 pr-4 text-right font-medium">Vendidos</th>
-                    <th className="hidden sm:table-cell pb-2 pr-4 text-right font-medium">Ventas</th>
-                    <th className="hidden sm:table-cell pb-2 pr-4 text-right font-medium">Costo</th>
-                    <th className="pb-2 pr-4 text-right font-medium">Ganancia</th>
-                    <th className="pb-2 text-right font-medium">Margen</th>
+                  <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                    <th className="pb-2 pr-4 font-semibold">Producto</th>
+                    <th className="hidden sm:table-cell pb-2 pr-4 text-right font-semibold">Vendidos</th>
+                    <th className="hidden sm:table-cell pb-2 pr-4 text-right font-semibold">Ventas</th>
+                    <th className="hidden sm:table-cell pb-2 pr-4 text-right font-semibold">Costo</th>
+                    <th className="pb-2 pr-4 text-right font-semibold">Ganancia</th>
+                    <th className="pb-2 text-right font-semibold">Margen</th>
                   </tr>
                 </thead>
                 <tbody>
                   {filasProducto.slice(0, 50).map((p) => (
-                    <tr key={p.producto_id} className="border-t border-ink/6">
+                    <tr key={p.producto_id} className="border-t border-line/70">
                       <td className="py-3 pr-4 font-medium text-ink">{p.nombre}</td>
                       <td className="hidden sm:table-cell py-3 pr-4 text-right">{num.format(p.cantidad)}</td>
                       <td className="hidden sm:table-cell py-3 pr-4 text-right">{fmtMoney(p.ventas)}</td>
@@ -524,13 +517,13 @@ export default async function GananciasPage({
             <div className="overflow-x-auto">
               <table className="w-full text-[13px] sm:min-w-[560px] sm:text-sm">
                 <thead>
-                  <tr className="text-left text-ink-3">
-                    <th className="pb-2 pr-2 sm:pr-4 font-medium">{nb.uno.charAt(0).toUpperCase() + nb.uno.slice(1)}</th>
-                    <th className="hidden sm:table-cell pb-2 pr-2 sm:pr-4 text-right font-medium">Cuentas</th>
-                    <th className="pb-2 pr-2 sm:pr-4 text-right font-medium">Ventas</th>
-                    <th className="hidden sm:table-cell pb-2 pr-2 sm:pr-4 text-right font-medium">Costo</th>
-                    <th className="pb-2 pr-2 sm:pr-4 text-right font-medium">Ganancia</th>
-                    <th className="pb-2 text-right font-medium">Margen</th>
+                  <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                    <th className="pb-2 pr-2 sm:pr-4 font-semibold">{nb.uno.charAt(0).toUpperCase() + nb.uno.slice(1)}</th>
+                    <th className="hidden sm:table-cell pb-2 pr-2 sm:pr-4 text-right font-semibold">Cuentas</th>
+                    <th className="pb-2 pr-2 sm:pr-4 text-right font-semibold">Ventas</th>
+                    <th className="hidden sm:table-cell pb-2 pr-2 sm:pr-4 text-right font-semibold">Costo</th>
+                    <th className="pb-2 pr-2 sm:pr-4 text-right font-semibold">Ganancia</th>
+                    <th className="pb-2 text-right font-semibold">Margen</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -538,7 +531,7 @@ export default async function GananciasPage({
                     .filter((p) => p.cuentas > 0)
                     .reverse()
                     .map((p) => (
-                      <tr key={p.clave} className="border-t border-ink/6">
+                      <tr key={p.clave} className="border-t border-line/70">
                         <td className="whitespace-nowrap py-3 pr-2 sm:pr-4">{p.rango}</td>
                         <td className="hidden sm:table-cell py-3 pr-2 sm:pr-4 text-right">{p.cuentas}</td>
                         <td className="py-3 pr-2 sm:pr-4 text-right">{fmtMoney(p.ventas)}</td>

@@ -13,7 +13,7 @@ export default async function AppLayout({
     <ToastProvider>
       <div className="flex min-h-dvh flex-col md:flex-row">
         <Nav nombre={perfil.nombre} rol={perfil.rol} barNombre={barNombre} modulos={modulos} />
-        <main className="flex-1 p-4 md:p-8">
+        <main className="min-w-0 flex-1 px-4 pb-24 pt-5 sm:px-6 sm:pt-7 lg:px-10 lg:pt-9">
           <div className="mx-auto max-w-6xl space-y-7">{children}</div>
         </main>
       </div>

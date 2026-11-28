@@ -42,7 +42,7 @@ export default async function CierresPage() {
           <Empty>No hay cuentas cobradas desde el último cierre.</Empty>
         ) : (
           <div className="space-y-4">
-            <PagosResumen r={enCurso} />
+            <PagosResumen r={enCurso} anidado />
             {enCurso.abiertas > 0 ? (
               <p className="text-sm text-ink-2">
                 Hay {enCurso.abiertas} cuenta{enCurso.abiertas === 1 ? "" : "s"} abierta
@@ -61,18 +61,18 @@ export default async function CierresPage() {
           <div className="overflow-x-auto">
             <table className="w-full min-w-[640px] text-sm">
               <thead>
-                <tr className="text-left text-ink-3">
-                  <th className="pb-2 pr-4 font-medium">Cierre</th>
-                  <th className="pb-2 pr-4 font-medium">Cerrado</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Cuentas</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Efectivo</th>
-                  <th className="pb-2 pr-4 text-right font-medium">Transferencias</th>
-                  <th className="pb-2 text-right font-medium">Total</th>
+                <tr className="text-left text-[11.5px] uppercase tracking-[0.08em] text-ink-3">
+                  <th className="pb-2 pr-4 font-semibold">Cierre</th>
+                  <th className="pb-2 pr-4 font-semibold">Cerrado</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Cuentas</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Efectivo</th>
+                  <th className="pb-2 pr-4 text-right font-semibold">Transferencias</th>
+                  <th className="pb-2 text-right font-semibold">Total</th>
                 </tr>
               </thead>
               <tbody>
                 {cierres.map((c) => (
-                  <tr key={c.id} className="border-t border-ink/6">
+                  <tr key={c.id} className="border-t border-line/70">
                     <td className="py-3 pr-4">
                       <Link href={`/cierres/${c.id}`} className="font-medium text-brand-700 hover:underline">
                         Cierre {c.numero}

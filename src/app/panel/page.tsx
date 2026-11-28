@@ -21,9 +21,9 @@ export default async function PanelPage() {
   if (!isAdminClientConfigured) {
     return (
       <>
-        <PageHeader title="Bares" description="Todos los bares que usan Stockeo" />
+        <PageHeader title="Negocios" description="Todos los negocios que usan Stockeo" />
         <Empty>
-          Falta SUPABASE_SERVICE_ROLE_KEY para poder ver los datos de todos los bares.
+          Falta SUPABASE_SERVICE_ROLE_KEY para poder ver los datos de todos los negocios.
         </Empty>
       </>
     );
@@ -77,16 +77,16 @@ export default async function PanelPage() {
 
   return (
     <>
-      <PageHeader title="Bares" description="Todos los bares que usan Stockeo" />
+      <PageHeader title="Negocios" description="Todos los negocios que usan Stockeo" />
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <StatTile label="Bares" value={bares.length} icon="box" />
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3 [&>:first-child]:col-span-2 lg:[&>:first-child]:col-span-1">
+        <StatTile label="Negocios" value={bares.length} icon="store" />
         <StatTile label="Ventas de hoy (todos)" value={fmtMoney(totalHoy)} icon="trend" />
         <StatTile label="Ventas del mes (todos)" value={fmtMoney(totalMes)} icon="trend" />
       </div>
 
       {bares.length === 0 ? (
-        <Empty>Todavía no hay bares.</Empty>
+        <Empty icon="store">Todavía no hay negocios.</Empty>
       ) : (
         <div className="space-y-4">
           {bares.map((bar) => {
